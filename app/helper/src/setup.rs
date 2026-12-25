@@ -162,31 +162,36 @@ pub fn attach_device(r: &mut Progress, guid: &str) -> Res {
     Ok(())
 }
 
-/// Whether Windows loads the sound engine when this device plays. None: cannot tell, for example because it is not connected.
-fn engine_loads(guid: &str) -> Option<bool> {
+/// Whether the sound engine works on this device: for a second it adds a constant far below hearing (-60 dBFS, no frequency), which
+/// has to show up in what the device plays. None: cannot tell, for example because the device is not connected.
+fn takes_hold(guid: &str) -> Option<bool> {
+    let file = paths::eapo_config().join("config.txt");
+    let keep = std::fs::read(&file).ok()?;
+    let mut text = format!("# Vang checks a device, this goes away in a moment\r\nIf: sizeof(regexSearch(\"{guid}\", tolower(deviceGuid))) > 0\r\nStage: pre-mix\r\nCopy: L=L+0.001\r\nEndIf:\r\nStage: post-mix\r\n").into_bytes();
+    text.extend(&keep);
+    std::fs::write(&file, text).ok()?;
     let t = Instant::now();
     // devices come back a moment after Windows Audio does
-    let _awake = loop {
-        match vang_core::bridge::silence(guid) { Ok(s) => break s, Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => return None }
+    let r = loop {
+        match vang_core::bridge::offset(guid) { Ok(v) => break Some(v > 0.0003), Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => break None }
     };
-    let t = Instant::now();
-    loop {
-        let list = quiet(system("tasklist.exe"), &["/m", "EqualizerAPO.dll", "/fo", "csv", "/nh"]).ok()?;
-        if list.to_lowercase().contains("audiodg.exe") { return Some(true) }
-        if t.elapsed() > Duration::from_millis(2500) { return Some(false) }
-        std::thread::sleep(Duration::from_millis(300));
-    }
+    let _ = std::fs::write(&file, keep);
+    r
 }
 
 /// Looks whether the sound modes really take hold, and tries the other effect slots when they do not.
 fn verify(r: &mut Progress, guid: &str) {
-    match engine_loads(guid) { Some(true) => return, None => { r.note("The device is not ready, so the sound engine was not checked"); return } Some(false) => {} }
+    match takes_hold(guid) {
+        Some(true) => return r.note("The sound engine works on this device"),
+        None => return r.note("The device is not ready, so it was not checked"),
+        Some(false) => {}
+    }
     let old = !attach::uses_old_slots(guid);
     let mut switch = |old| with_audio_stopped(|| attach::use_slots(guid, old)).unwrap_or_else(|e| r.note(&e));
     switch(old);
-    if engine_loads(guid) != Some(false) { r.note(if old { "This device's driver takes effects the older way" } else { "This device's driver takes effects the newer way" }); return }
+    if takes_hold(guid) == Some(true) { return r.note(if old { "The sound engine works on this device, connected the way older drivers need" } else { "The sound engine works on this device, connected the newer way" }) }
     switch(!old);
-    r.note("Windows did not load the sound engine for this device");
+    r.note("The sound engine could not be seen working on this device");
 }
 
 pub fn detach_device(r: &mut Progress, guid: &str) -> Res {

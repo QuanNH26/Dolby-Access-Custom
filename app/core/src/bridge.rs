@@ -248,24 +248,35 @@ pub fn play_test(guid: &str, channel: usize, freq: f32, level: f32, seconds: f32
     }
 }
 
-/// Keeps a device awake with silence, so Windows loads its effects. Stops when dropped.
-pub struct Silence(IAudioClient);
-impl Drop for Silence { fn drop(&mut self) { unsafe { let _ = self.0.Stop(); } } }
-
-pub fn silence(guid: &str) -> Result<Silence> {
+/// Plays practically nothing (-120 dBFS) on a device and returns the average of its first channel, which is zero for every normal
+/// sound. The helper lets the sound engine add a tiny constant there, to see whether the engine really works on this device.
+pub fn offset(guid: &str) -> Result<f32> {
     if is_call_device(guid) { return Err(fail("call device")) }
+    let en = com::enumerator()?;
     unsafe {
-        let client = open(&com::enumerator()?, guid)?;
+        let client = open(&en, guid)?;
         let pf = client.GetMixFormat()?;
-        let init = client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 20_000_000, 0, pf, None);
+        let (ch, bits) = ((*pf).nChannels as usize, (*pf).wBitsPerSample);
+        let init = if bits == 32 { client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 20_000_000, 0, pf, None) } else { Err(fail("unexpected mix format")) };
         CoTaskMemFree(Some(pf as *const c_void));
         init?;
         let render: IAudioRenderClient = client.GetService()?;
         let n = client.GetBufferSize()?;
-        render.GetBuffer(n)?;
-        render.ReleaseBuffer(n, AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)?;
+        for (i, v) in std::slice::from_raw_parts_mut(render.GetBuffer(n)? as *mut f32, n as usize * ch).iter_mut().enumerate() { *v = if i / ch % 2 == 0 { 1e-6 } else { -1e-6 } }
+        render.ReleaseBuffer(n, 0)?;
+        let mut src = Source::open(&en, guid)?;
         client.Start()?;
-        Ok(Silence(client))
+        let (mut sum, mut n, t0) = (0f64, 0usize, Instant::now());
+        while t0.elapsed() < Duration::from_millis(1200) {
+            src.wait(100);
+            while let Some(f) = src.read()? {
+                if t0.elapsed() < Duration::from_millis(400) { continue }
+                n += f;
+                sum += src.buf.iter().step_by(src.channels).map(|v| *v as f64).sum::<f64>();
+            }
+        }
+        let _ = client.Stop();
+        if n == 0 { Err(fail("nothing arrived")) } else { Ok((sum / n as f64) as f32) }
     }
 }
 
