@@ -9,9 +9,9 @@ const part = async (name, f) => { console.log("\n== " + name); try { await f(); 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const read = f => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
 const until = async (f, ms = 20000) => { const e = Date.now() + ms; for (;;) { try { const v = await f(); if (v) return v; } catch {} if (Date.now() > e) return null; await sleep(250); } };
-const listen = (...a) => execFileSync(LISTEN, a.map(String), { encoding: "utf8" }).trim();
+const listen = (...a) => { const r = spawnSync(LISTEN, a.map(String), { encoding: "utf8" }); if (r.status !== 0) throw new Error(`listen ${a.join(" ")}: ${r.stdout} ${r.stderr}`.replace(/\s+/g, " ")); return r.stdout.trim(); };
 const levels = t => t.split(" ").map(Number);
-const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `tauri signer sign -f '${TEST_KEY}' -p '' '${f}'`], { stdio: "ignore" });
+const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `$env:TAURI_SIGNING_PRIVATE_KEY = $null; tauri signer sign -f '${TEST_KEY}' -p '' '${f}'`], { stdio: ["ignore", "ignore", "pipe"] });
 /** Closes the app and waits for its page processes too, or the next start would not listen on the debugging port. */
 const quit = () => until(() => { spawnSync(EXE, ["--quit"]); return !spawnSync("powershell", ["-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*quannh26.vang*').Count"], { encoding: "utf8" }).stdout.match(/[1-9]/); }, 30000);
 /** Plays a tone on `dev` and returns what arrives at the headphones' far end (dB per channel). */

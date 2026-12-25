@@ -54,6 +54,12 @@ Check 'virtual cable is there' (WaitFor { Get-ChildItem $R -ErrorAction Silently
 $hp = (Get-ChildItem $R | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } | Select-Object -First 1).PSChildName
 SetProp $hp $N 'Headphones'; SetProp $hp $I 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 2
 $hp = $hp.Trim('{}').ToLower(); "headphones: $hp"; Listen devices
+# this test (not the app) listens at the far end of the cable, which Windows counts as a microphone
+foreach ($k in 'HKLM', 'HKCU') { foreach ($s in '', '\NonPackaged') { $c = "${k}:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$s"; New-Item $c -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $c Value Allow } }
+Get-ChildItem ($R -replace 'Render', 'Capture') | ForEach-Object { $q = Get-ItemProperty "$($_.PSPath)\Properties"; "recording device: $($q.$I) state $((Get-ItemProperty $_.PSPath).DeviceState)" }
+$q = Start-Process $listen -ArgumentList 'play', $hp, 0, 1000, -20, 5 -PassThru -NoNewWindow; Start-Sleep 2
+$far = Listen record Hi-Fi 1; Check 'the far end can be heard' ($LASTEXITCODE -eq 0 -and [double]("$far".Split(' ')[0]) -gt -60) "$far"
+"loopback: $(Listen loop $hp 1)"; $q.WaitForExit()
 $fxBefore = Fx $hp
 schtasks /create /tn 'Dolby Access Custom Guard' /tr 'cmd /c rem' /sc onlogon /f | Out-Null      # left over from the app before
 
