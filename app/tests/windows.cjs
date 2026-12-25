@@ -75,7 +75,7 @@ async function arrives(dev, channel, hz, db = -30) {
     const cable = devs.find(d => d.kind === "Cable" || d.kind === "cable")?.guid;
     if (cable && sur) {
       await sleep(3500);
-      const p = spawn(LISTEN, ["play", cable, "4", "1000", "-20", "5"]); await sleep(1500);         // rear left
+      const p = spawn(LISTEN, ["play", cable, "4", "1000", "-20", "5"], { stdio: ["ignore", "inherit", "inherit"] }); await sleep(1500);         // rear left
       const l = levels(listen("loop", cable, 2)); p.kill(); console.log("  at the cable:", JSON.stringify(l));
       check("7.1 becomes headphone sound", l[0] > -60 && l[1] > -80 && l.slice(2).every(v => v < -90));
       check("the left ear hears rear left louder", l[0] > l[1] + 3);

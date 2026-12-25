@@ -54,16 +54,19 @@ pub fn setup(r: &mut Progress, device: Option<&str>) -> Res {
     if let Err(e) = register_task() { r.note(&format!("Device task: {e}")) }     // without it every new device asks for permission
 
     let plugins = plugins_missing();
+    let register = !devices::engine_registered();
     if device.is_some() { r.step(70, "Connecting your headphones") }
-    if !plugins.is_empty() || device.is_some_and(|g| !attach::is_attached(g)) {
+    if register || !plugins.is_empty() || device.is_some_and(|g| !attach::is_attached(g)) {
         with_audio_stopped(|| {
             for (name, to) in &plugins { shipped(name, to)? }
+            if register { attach::register(r)? }
             match device { Some(g) => attach::attach(g).map(|_| ()), None => Ok(()) }
         })?;
     } else if let Some(g) = device {
         if attach::attach(g)? { with_audio_stopped(|| Ok(()))? }
     }
     r.step(95, "Checking");
+    if !devices::engine_registered() { return Err("Windows did not accept the sound engine. Restart the PC and try again.".into()) }
     if let Some(g) = device { if !attach::is_attached(g) { return Err("Windows did not keep the change to this device. Try again.".into()) } }
     let _ = mine.set_value("HelperVersion", &HELPER_VERSION);
     Ok(())

@@ -3,8 +3,9 @@
 //! "Child APOs" key and come back on detach. They are not chained behind ours: two effects on top of each other sound wrong.
 
 use crate::setup::ours;
-use crate::sys::{say, Res};
+use crate::sys::{quiet, say, system, Progress, Res};
 use vang_core::devices::{self, is_call_link, BUS, EAPO, FORMAT, IFACE, NAME, RENDER};
+use vang_core::paths;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::{AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES};
@@ -74,14 +75,22 @@ pub fn is_attached(guid: &str) -> bool {
     Endpoint::find(guid).ok().and_then(|e| e.read("FxProperties")).is_some_and(|k| ALL.iter().any(|s| text(&k, &slot(*s)).is_some_and(|v| is_eapo(&v))))
 }
 
+/// What Device Selector does when it starts: makes Windows accept Equalizer APO's effects. Its installer leaves this to that window.
+pub fn register(r: &mut Progress) -> Res {
+    let audio = RegKey::predef(HKEY_LOCAL_MACHINE).create_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Audio").map_err(say("Windows Audio settings"))?.0;
+    audio.set_value("DisableProtectedAudioDG", &1u32).map_err(say("Windows Audio settings"))?;
+    if !devices::engine_registered() {
+        quiet(system("regsvr32.exe"), &["/s", &paths::eapo().join("EqualizerAPO.dll").display().to_string()])?;
+        r.note("Sound engine registered with Windows");
+    }
+    Ok(())
+}
+
 /// Returns false when there was nothing to change. Takes effect when Windows Audio restarts.
 pub fn attach(guid: &str) -> Res<bool> {
     let ep = Endpoint::find(guid)?;
     let hklm = RegKey::predef(HKEY_LOCAL_MACHINE);
-    // the two checks Device Selector makes when it starts
-    let audio = hklm.create_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Audio").map_err(say("Windows Audio settings"))?.0;
-    let mut changed = audio.get_value::<u32, _>("DisableProtectedAudioDG").ok() != Some(1);
-    if changed { audio.set_value("DisableProtectedAudioDG", &1u32).map_err(say("Windows Audio settings"))? }
+    let mut changed = false;
 
     let had_key = ep.read("FxProperties").is_some();
     if !had_key { create_fx(&ep.path)? }

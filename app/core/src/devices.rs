@@ -52,6 +52,13 @@ pub fn text(v: &RegValue) -> Vec<String> {
 fn first(k: &RegKey, name: &str) -> String { k.get_raw_value(name).ok().and_then(|v| text(&v).into_iter().next()).unwrap_or_default() }
 fn dword(k: &RegKey, name: &str) -> Option<u32> { k.get_value(name).ok() }
 
+/// Windows knows Equalizer APO's effects and lets them run. Without either, a connected device plays as if nothing was there.
+pub fn engine_registered() -> bool {
+    let known = EAPO.iter().all(|c| RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"CLSID\{c}\InprocServer32")).is_ok() && RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"AudioEngine\AudioProcessingObjects\{c}")).is_ok());
+    let allowed = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(r"SOFTWARE\Microsoft\Windows\CurrentVersion\Audio").ok().and_then(|k| k.get_value::<u32, _>("DisableProtectedAudioDG").ok()) == Some(1);
+    known && allowed
+}
+
 fn effect_name(clsid: &str) -> String {
     let raw: String = RegKey::predef(HKEY_CLASSES_ROOT).open_subkey(format!(r"CLSID\{{{clsid}}}")).and_then(|k| k.get_value("")).unwrap_or_default();
     let low = raw.to_lowercase();

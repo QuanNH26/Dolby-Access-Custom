@@ -421,7 +421,7 @@ impl Worker {
             }
             Msg::Repair => {
                 self.look();
-                let bad = !paths::eapo_installed() || !paths::configured() || !paths::vst().join("MemLeveler.dll").exists() || !paths::vst().join("TDR Nova.dll").exists() || !paths::helper_exe().exists()
+                let bad = !paths::eapo_installed() || !devices::engine_registered() || !paths::configured() || !paths::vst().join("MemLeveler.dll").exists() || !paths::vst().join("TDR Nova.dll").exists() || !paths::helper_exe().exists()
                     || self.current().is_some_and(|d| !d.attached && self.choice(&d.guid).on);
                 self.written.clear();
                 if bad { settings::log("Check: something is missing, repairing"); self.start(Job::Repair, true) } else { settings::log("Check: everything is set up correctly"); self.shell.toast("Everything is set up correctly.") }
