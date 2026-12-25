@@ -13,6 +13,7 @@ use vang_core::{com, modes};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
 use winreg::RegKey;
 
+const MAIN: (f64, f64) = (1040.0, 740.0);
 const PANEL: (f64, f64) = (340.0, 400.0);
 static PANEL_USE: AtomicU64 = AtomicU64::new(0);
 
@@ -76,18 +77,30 @@ pub fn open(app: &AppHandle) {
         let _ = w.set_focus();
         return;
     }
-    let w = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into())).title("Vang").inner_size(1040.0, 740.0).min_inner_size(760.0, 600.0)
-        .decorations(false).shadow(true).center().visible(false).background_color(background(app)).build();
-    match w {
-        // the page shows itself once it is drawn (command "drawn"); this is the fallback
-        Ok(w) => { std::thread::spawn(move || { std::thread::sleep(Duration::from_millis(2500)); if !w.is_visible().unwrap_or(true) { let _ = w.show(); let _ = w.set_focus(); } }); }
-        Err(e) => settings::log(&format!("Could not open the window: {e}")),
-    }
-    app.state::<Engine>().send(Msg::Refresh);
+    // never build a window inside an event or a command: on Windows that waits for itself
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // all of the window has to fit, also on a small screen with large text
+        let fit = app.primary_monitor().ok().flatten().map(|m| (m.work_area().size.width as f64 / m.scale_factor() - 24.0, m.work_area().size.height as f64 / m.scale_factor() - 24.0)).unwrap_or(MAIN);
+        let (w, h) = (MAIN.0.min(fit.0), MAIN.1.min(fit.1));
+        let r = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into())).title("Vang").inner_size(w, h).min_inner_size(w.min(760.0), h.min(600.0))
+            .decorations(false).shadow(true).center().visible(false).background_color(background(&app)).build();
+        app.state::<Engine>().send(Msg::Refresh);
+        match r {
+            // the page shows itself once it is drawn (command "drawn"); this is the fallback
+            Ok(w) => { std::thread::sleep(Duration::from_millis(2500)); if !w.is_visible().unwrap_or(true) { let _ = w.show(); let _ = w.set_focus(); } }
+            Err(e) => settings::log(&format!("Could not open the window: {e}")),
+        }
+    });
 }
 
 /// The small panel at the tray icon. `at` is where the icon is; without it, the corner next to the clock.
 fn panel(app: &AppHandle, at: Option<PhysicalPosition<f64>>, focus: bool) {
+    let app = app.clone();
+    std::thread::spawn(move || show_panel(&app, at, focus));     // see `open`
+}
+
+fn show_panel(app: &AppHandle, at: Option<PhysicalPosition<f64>>, focus: bool) {
     let w: WebviewWindow = match app.get_webview_window("panel") {
         Some(w) => w,
         None => {

@@ -10,6 +10,8 @@ const until = async (f, ms = 20000) => { const e = Date.now() + ms; for (;;) { t
 const listen = (...a) => execFileSync(LISTEN, a.map(String), { encoding: "utf8" }).trim();
 const levels = t => t.split(" ").map(Number);
 const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `tauri signer sign -f '${TEST_KEY}' -p '' '${f}'`], { stdio: "ignore" });
+/** Closes the app and waits for its page processes too, or the next start would not listen on the debugging port. */
+const quit = () => until(() => { spawnSync(EXE, ["--quit"]); return !spawnSync("powershell", ["-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*quannh26.vang*').Count"], { encoding: "utf8" }).stdout.match(/[1-9]/); }, 30000);
 /** Plays a tone on `dev` and returns what arrives at the headphones' far end (dB per channel). */
 async function arrives(dev, channel, hz, db = -30) {
   const p = spawn(LISTEN, ["play", dev, channel, hz, db, 6].map(String)); await sleep(2500);
@@ -108,7 +110,7 @@ async function arrives(dev, channel, hz, db = -30) {
   check("a file with a wrong signature is refused", await until(async () => (await page.textContent("#verBtn")).includes("failed"), 30000), await page.textContent("#verBtn")); await shot("19b-update-refused");
   sig = good; await page.reload(); await sleep(800);
   // the app remembers the answer it got: ask again after a restart, as people would
-  await browser.close().catch(() => {}); spawnSync(EXE, ["--quit"]); await sleep(2500); spawn(EXE, [], { detached: true, stdio: "ignore" }).unref();
+  await browser.close().catch(() => {}); await quit(); spawn(EXE, [], { detached: true, stdio: "ignore" }).unref();
   page = await attach(); await sleep(1200); await page.click("#tabs [data-id=settings]"); await page.click("#verBtn");
   const ready = await until(async () => (await page.textContent("#pill")).includes("Restart to update"), 60000);
   check("the right one downloads by itself", ready); await shot("19c-update-ready");
@@ -122,7 +124,7 @@ async function arrives(dev, channel, hz, db = -30) {
   srv.close();
 
   console.log("\n== New headphones");
-  spawnSync(EXE, ["--quit"]); await sleep(2500);
+  await quit();
   const f = path.join(APPDATA, "Vang/settings.json"), set = JSON.parse(read(f)); set.devices = {}; fs.writeFileSync(f, JSON.stringify(set));
   spawnSync("C:/Program Files/Vang/vang-helper.exe", ["detach", HP, "123"]);      // as if Vang had never seen them
   check("detaching works", !JSON.parse(listen("devices")).find(d => d.guid === HP).attached);

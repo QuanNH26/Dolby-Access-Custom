@@ -79,7 +79,9 @@ Check 'Install button' ([Ui]::Click($p.Id, 'Install'))
 foreach ($n in 1..8) { Start-Sleep -Milliseconds 500; if ($n -in 2, 4) { Shot "03-setup-progress-$n" } }
 Check 'setup finishes by itself' ($p.WaitForExit(90000)) "code $($p.ExitCode)"
 Check 'the app opens after setup' (WaitFor { Get-Process vang -ErrorAction SilentlyContinue } 15)
-Start-Sleep 5; Shot '04-first-open'
+Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t); [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h); public static bool Shows(string t) { var h = FindWindow(null, t); return h != IntPtr.Zero && IsWindowVisible(h); } }'
+$t0 = Get-Date; Check 'its window shows' (WaitFor { [Win]::Shows('Vang') } 60) ("after {0:N1} s" -f ((Get-Date) - $t0).TotalSeconds)
+Start-Sleep 1; Shot '04-first-open'
 Check 'program is in the user folder' (Test-Path $exe)
 "installed size: {0:N1} MB" -f ((Get-ChildItem "$env:LOCALAPPDATA\Vang" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 
@@ -87,6 +89,8 @@ Say 'Using it'
 # started again by the test, so that the test can look into its window
 & $exe --quit; [void](WaitFor { -not (Get-Process vang -ErrorAction SilentlyContinue) } 10)
 Check '--quit closes the app' (-not (Get-Process vang -ErrorAction SilentlyContinue))
+# the page's own processes end a little later; the look-in below needs new ones
+[void](WaitFor { -not (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*quannh26.vang*') } 20)
 Start-Process $exe
 $env:NODE_PATH = "$t\node_modules"; $env:HP = $hp; $env:LISTEN = $listen; $env:OUT = $out; $env:REAL_SETUP = $real; $env:TEST_KEY = "$t\test.key"; $env:T = $t
 node "$PSScriptRoot\windows.cjs"; $script:bad += $LASTEXITCODE
