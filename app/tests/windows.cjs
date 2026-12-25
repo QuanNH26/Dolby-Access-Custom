@@ -1,6 +1,6 @@
 // Second half of windows.ps1: works the app's own window like a person and compares what the headphones receive.
 const { chromium } = require("playwright-core"), { spawn, spawnSync, execFileSync } = require("child_process"), fs = require("fs"), http = require("http"), path = require("path");
-const { HP, LISTEN, OUT, REAL_SETUP, TEST_KEY, T, LOCALAPPDATA, APPDATA } = process.env;
+const { HP, LISTEN, OUT, NEXT_SETUP, TEST_KEY, T, LOCALAPPDATA, APPDATA } = process.env;
 const EXE = path.join(LOCALAPPDATA, "Vang/vang.exe"), CFG = "C:/Program Files/EqualizerAPO/config/";
 let bad = 0;
 const check = (what, ok, detail = "") => { if (!ok) bad++; console.log(ok ? "  ok   " : "  FAIL ", what, detail); };
@@ -27,7 +27,7 @@ async function arrives(dev, channel, hz, db = -30) {
   const shot = n => page.screenshot({ path: path.join(OUT, n + ".png") }).catch(e => console.log("  no picture", n, e.message.split("\n")[0]));
   const state = () => page.evaluate(() => window.__TAURI__.core.invoke("state"));
   page = await attach();
-  if (!page) { console.log("  FAIL  no window to look into"); process.exit(1); }
+  if (!page) { console.log("  FAIL  no window to look into", browser?.contexts().flatMap(c => c.pages()).map(p => p.url())); console.log(spawnSync("powershell", ["-Command", "Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Select-Object -Expand CommandLine; Get-NetTCPConnection -State Listen | Where-Object LocalPort -gt 9000 | Format-Table LocalPort, OwningProcess"], { encoding: "utf8" }).stdout.slice(0, 5000)); process.exit(1); }
   page.on("pageerror", e => check("no errors in the page", false, e.message));
 
   console.log("\n== First run");
@@ -101,7 +101,7 @@ async function arrives(dev, channel, hz, db = -30) {
   check("starts with Windows", run().includes("--hidden")); await page.click("[data-set=start]"); await sleep(500); check("unless told not to", !run().includes("--hidden")); await page.click("[data-set=start]");
 
   console.log("\n== Update");
-  const setup = path.join(T, "update.exe"); fs.copyFileSync(REAL_SETUP, setup);
+  const setup = path.join(T, "update.exe"); fs.copyFileSync(NEXT_SETUP, setup);
   sign(setup);
   const good = read(setup + ".sig").trim(); let sig = "";
   const wrong = path.join(T, "other.exe"); fs.writeFileSync(wrong, "something else"); sign(wrong); sig = read(wrong + ".sig").trim();
@@ -115,9 +115,9 @@ async function arrives(dev, channel, hz, db = -30) {
   const ready = await until(async () => (await page.textContent("#pill")).includes("Restart to update"), 60000);
   check("the right one downloads by itself", ready); await shot("19c-update-ready");
   if (ready) {
-    const before = fs.statSync(EXE).mtimeMs, pid = () => spawnSync("tasklist", ["/fi", "imagename eq vang.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).stdout.split('","')[1]; const old = pid();
+    const before = fs.statSync(EXE).ctimeMs, pid = () => spawnSync("tasklist", ["/fi", "imagename eq vang.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).stdout.split('","')[1]; const old = pid();
     await page.click("#pill"); await browser.close().catch(() => {});
-    const again = await until(() => { const p = pid(); return p && p !== old && fs.statSync(EXE).mtimeMs !== before; }, 60000);
+    const again = await until(() => { const p = pid(); return p && p !== old && fs.statSync(EXE).ctimeMs !== before; }, 60000);
     check("it installs and opens again", again, `${old} -> ${pid()}`); await sleep(4000);
     check("settings survive", JSON.parse(read(path.join(APPDATA, "Vang/settings.json"))).devices[HP]?.tone === "Balanced");
   }

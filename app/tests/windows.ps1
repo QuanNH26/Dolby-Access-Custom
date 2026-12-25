@@ -33,11 +33,11 @@ $listen = (Get-ChildItem "$app\target\release\examples\listen.exe").FullName
 function Listen { & $listen @args }
 Push-Location $t; npm init -y | Out-Null; npm install playwright-core@1 2>&1 | Select-Object -Last 1; Pop-Location
 
-# the same app, but its updates come from this machine, signed with a key made for this run
+# the same app, but its updates come from this machine, signed with a key made for this run, and the test can reach its pages
 tauri signer generate --ci --force -p '' -w "$t\test.key" | Out-Null
 $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$t\test.key" -Raw; $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
 @{ plugins = @{ updater = @{ pubkey = (Get-Content "$t\test.key.pub" -Raw).Trim(); endpoints = @('http://127.0.0.1:8099/latest.json'); dangerousInsecureTransportProtocol = $true } } } | ConvertTo-Json -Depth 5 | Set-Content "$t\test.json"
-$real = (Get-Item "$root\dist\Vang-Setup-*.exe").FullName
+$env:VANG_TEST_PORT = '9333'
 Set-Location "$app\src-tauri"; tauri build --bundles nsis --config "$t\test.json"; if ($LASTEXITCODE) { throw 'test build failed' }; Set-Location $app
 Copy-Item (Get-Item "$app\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1) "$t\setup.exe"
 
@@ -58,7 +58,6 @@ $fxBefore = Fx $hp
 schtasks /create /tn 'Dolby Access Custom Guard' /tr 'cmd /c rem' /sc onlogon /f | Out-Null      # left over from the app before
 
 Say 'Setup, the way a person runs it'
-$env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9333'
 $exe = "$env:LOCALAPPDATA\Vang\vang.exe"
 $p = Start-Process "$t\setup.exe" -PassThru; Start-Sleep 5; Shot '01-setup'
 $sh = New-Object -ComObject WScript.Shell
@@ -92,7 +91,7 @@ Check '--quit closes the app' (-not (Get-Process vang -ErrorAction SilentlyConti
 # the page's own processes end a little later; the look-in below needs new ones
 [void](WaitFor { -not (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*quannh26.vang*') } 20)
 Start-Process $exe
-$env:NODE_PATH = "$t\node_modules"; $env:HP = $hp; $env:LISTEN = $listen; $env:OUT = $out; $env:REAL_SETUP = $real; $env:TEST_KEY = "$t\test.key"; $env:T = $t
+$env:NODE_PATH = "$t\node_modules"; $env:HP = $hp; $env:LISTEN = $listen; $env:OUT = $out; $env:NEXT_SETUP = "$t\setup.exe"; $env:TEST_KEY = "$t\test.key"; $env:T = $t
 node "$PSScriptRoot\windows.cjs"; $script:bad += $LASTEXITCODE
 Shot '20-end'
 Check 'nothing recorded as microphone use' (-not (Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*vang*' }))

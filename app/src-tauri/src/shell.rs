@@ -69,6 +69,11 @@ fn background(app: &AppHandle) -> tauri::window::Color {
     if t == "light" || (t == "system" && apps_light) { tauri::window::Color(0xF3, 0xF3, 0xF5, 255) } else { tauri::window::Color(0x16, 0x16, 0x1A, 255) }
 }
 
+/// Only in the copy that tests/windows.ps1 builds: lets the test work the pages. The app people get is built without it.
+fn testable<'a>(b: WebviewWindowBuilder<'a, Wry, AppHandle>) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
+    match option_env!("VANG_TEST_PORT") { Some(p) if !p.is_empty() => b.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={p}")), _ => b }
+}
+
 /// Opens the main window, or brings it to the front.
 pub fn open(app: &AppHandle) {
     if let Some(w) = app.get_webview_window("main") {
@@ -83,8 +88,8 @@ pub fn open(app: &AppHandle) {
         // all of the window has to fit, also on a small screen with large text
         let fit = app.primary_monitor().ok().flatten().map(|m| (m.work_area().size.width as f64 / m.scale_factor() - 24.0, m.work_area().size.height as f64 / m.scale_factor() - 24.0)).unwrap_or(MAIN);
         let (w, h) = (MAIN.0.min(fit.0), MAIN.1.min(fit.1));
-        let r = WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into())).title("Vang").inner_size(w, h).min_inner_size(w.min(760.0), h.min(600.0))
-            .decorations(false).shadow(true).center().visible(false).background_color(background(&app)).build();
+        let r = testable(WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into())).title("Vang").inner_size(w, h).min_inner_size(w.min(760.0), h.min(600.0))
+            .decorations(false).shadow(true).center().visible(false).background_color(background(&app))).build();
         app.state::<Engine>().send(Msg::Refresh);
         match r {
             // the page shows itself once it is drawn (command "drawn"); this is the fallback
@@ -104,8 +109,8 @@ fn show_panel(app: &AppHandle, at: Option<PhysicalPosition<f64>>, focus: bool) {
     let w: WebviewWindow = match app.get_webview_window("panel") {
         Some(w) => w,
         None => {
-            let b = WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("panel.html".into())).title("Vang").inner_size(PANEL.0, PANEL.1).decorations(false).shadow(true).resizable(false)
-                .skip_taskbar(true).always_on_top(true).visible(false).focused(focus).background_color(background(app)).build();
+            let b = testable(WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("panel.html".into())).title("Vang").inner_size(PANEL.0, PANEL.1).decorations(false).shadow(true).resizable(false)
+                .skip_taskbar(true).always_on_top(true).visible(false).focused(focus).background_color(background(app))).build();
             match b { Ok(w) => w, Err(e) => { settings::log(&format!("Could not open the panel: {e}")); return } }
         }
     };
