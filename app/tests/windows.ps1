@@ -91,6 +91,7 @@ Check 'program is in the user folder' (Test-Path $exe)
 "installed size: {0:N1} MB" -f ((Get-ChildItem "$env:LOCALAPPDATA\Vang" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 
 Say 'Using it'
+New-Item HKLM:\SOFTWARE\EqualizerAPO -Force | Out-Null; Set-ItemProperty HKLM:\SOFTWARE\EqualizerAPO EnableTrace 'true'      # the sound engine writes down what it does
 # started again by the test, so that the test can look into its window
 & $exe --quit; [void](WaitFor { -not (Get-Process vang -ErrorAction SilentlyContinue) } 10)
 Check '--quit closes the app' (-not (Get-Process vang -ErrorAction SilentlyContinue))

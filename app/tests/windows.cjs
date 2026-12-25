@@ -36,7 +36,7 @@ async function arrives(dev, channel, hz, db = -30) {
   await part("First run", async () => {
     await page.waitForSelector("#fList button", { timeout: 15000 }); await shot("10-first");
     check("finds the headphones", (await page.textContent("#fList")).includes("Test Headphones"), await page.textContent("#fList"));
-    const flat = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  before:", JSON.stringify(flat));
+    await arrives(HP, 0, 100); const flat = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  before:", JSON.stringify(flat));
     t0 = Date.now(); await page.click("#use"); await sleep(1500); await shot("11-setting-up");
     const ok = await until(() => page.isVisible("#hear"), 180000);
     check("setup ends with 'Hear the difference'", ok, ((Date.now() - t0) / 1000).toFixed(1) + " s " + (ok ? "" : await page.textContent("#app")));
@@ -49,6 +49,7 @@ async function arrives(dev, channel, hz, db = -30) {
     const warm = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  warm:  ", JSON.stringify(warm));
     const tilt = w => w[0][0] - w[1][0], d = tilt(warm) - tilt(flat);
     check("the sound is really changed", Math.abs(warm[0][0] - flat[0][0]) > .5 || Math.abs(warm[1][0] - flat[1][0]) > .5, "bass against treble " + d.toFixed(1) + " dB");
+    if (Math.abs(warm[0][0] - flat[0][0]) <= .5) for (const u of ["LocalService", "NetworkService"]) console.log("  engine log:", read(`C:/Windows/ServiceProfiles/${u}/AppData/Local/Temp/EqualizerAPO.log`).slice(-2500));
     await page.click("#abOff"); await sleep(1200);
     const orig = await arrives(HP, 0, 100); check("'Original' is the original", Math.abs(orig[0] - flat[0][0]) < .3, orig[0] + " against " + flat[0][0]);
     await page.click("#done"); await sleep(600); await shot("13-sound");

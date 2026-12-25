@@ -88,7 +88,7 @@ pub fn scan(en: &IMMDeviceEnumerator) -> Vec<Device> {
         }
         fx.sort_by_key(|n| n.starts_with("its own"));
         let channels = p.get_raw_value(FORMAT).ok().filter(|v| v.bytes.len() >= 12).map(|v| u16::from_le_bytes([v.bytes[10], v.bytes[11]])).unwrap_or(2);
-        Some(Device { default: guid == default, guid, name: friendly(&name, &iface), kind, connected: state == 1, channels, attached, maker_fx: fx.into_iter().next().unwrap_or_default() })
+        Some(Device { default: guid == default, guid, name: if kind == Kind::Cable { format!("{name} ({iface})") } else { friendly(&name, &iface) }, kind, connected: state == 1, channels, attached, maker_fx: fx.into_iter().next().unwrap_or_default() })
     }).collect();
     out.sort_by_key(|d| (!d.default, !d.connected, d.kind != Kind::Headphones, d.name.clone()));
     out
@@ -122,11 +122,23 @@ fn friendly(name: &str, iface: &str) -> String {
     if s.is_empty() { name.into() } else if generic { format!("{name} ({s})") } else { s.into() }
 }
 
-pub fn cable(devices: &[Device]) -> Option<&Device> { devices.iter().find(|d| d.kind == Kind::Cable && d.name.contains("VB-Audio Virtual Cable") && d.name.contains("CABLE Input")) }
+/// The stereo side of VB-CABLE, which can be switched to 7.1. Newer versions add a second device, "CABLE In 16 Ch".
+pub fn cable(devices: &[Device]) -> Option<&Device> {
+    let all = || devices.iter().filter(|d| d.kind == Kind::Cable && d.name.contains("VB-Audio Virtual Cable"));
+    all().find(|d| d.name.starts_with("CABLE Input")).or_else(|| all().find(|d| !d.name.to_lowercase().contains("16 ch")))
+}
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn picks_the_stereo_cable() {
+        let d = |name: &str| Device { guid: name.into(), name: name.into(), kind: Kind::Cable, connected: true, default: false, channels: 2, attached: false, maker_fx: String::new() };
+        let all = [d("CABLE In 16 Ch (VB-Audio Virtual Cable)"), d("CABLE Input (VB-Audio Virtual Cable)"), d("Hi-Fi Cable Input (VB-Audio Hi-Fi Cable)")];
+        assert_eq!(cable(&all).unwrap().guid, all[1].guid);
+        assert!(cable(&all[2..]).is_none());
+    }
 
     #[test]
     fn names_people_recognise() {
