@@ -1,0 +1,19 @@
+[package]
+name = "vang-helper"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Vang device helper"
+
+[dependencies]
+vang-core = { path = "../core" }
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+winreg.workspace = true
+sha2 = "0.10"
+
+[build-dependencies]
+sha2 = "0.10"
+embed-resource = "3"

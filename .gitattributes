@@ -7,3 +7,8 @@
 *.wav binary
 *.png binary
 *.ico binary
+*.bmp binary
+*.woff2 binary
+*.nsi text eol=crlf
+*.nsh text eol=crlf
+modes/** text eol=lf

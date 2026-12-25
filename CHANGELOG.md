@@ -2,22 +2,28 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - Unreleased
+
+Dolby Access Custom is now **Vang**, rewritten from Python to Rust and Tauri.
+
+### Added
+- New name, logo and design, dark and light. Three pages: Sound, Devices, Settings, and a small panel at the tray icon.
+- Updates inside the app: downloaded in the background, checked against the project's signature, installed with one button.
+- One-screen Setup. The app opens by itself and finds your headphones; one permission prompt sets everything up.
+- New headphones: a small question when they connect, one click and no permission prompt. Headphones that were paired again keep their settings, and a
+  connection that a driver or Windows update removed is put back.
+- *Hear original* compares with one click.
+- 7.1 surround works on every PC (it needed files that were not in the download) and apps for it are picked inside the app.
+- Uninstalling undoes everything: device effects, Equalizer APO settings, tasks, and the parts Vang installed.
 
 ### Changed
-- The 7.1 bridge follows the default playback device within about a second and stops the headphone stream while nothing plays.
-- The native helpers carry a publisher, name and version in their file properties.
+- The Setup is about a quarter of its earlier size, because Python and HeSuVi are no longer needed.
+- Earlier Equalizer APO settings are set aside while Vang is installed and come back afterwards.
+- The measuring tools moved to `lab/` and are not part of the app.
 
 ### Fixed
-- The 7.1 bridge no longer opens a recording device. It read "CABLE Output", which Windows and security tools report as
-  microphone use; it now reads the playback side of the cable (CABLE Input) instead.
-- Setup stops the 7.1 bridge and the other helpers before an update or uninstall (a running bridge.exe kept its file
-  locked) and turns the bridge back on after an update.
-- 7.1: Equalizer APO now sits where the bridge can hear it (MFX slot of CABLE Input). PCs set up earlier get a **Fix** button on
-  the 7.1 page (one admin prompt); until then 7.1 is mixed down to plain stereo.
-- The 7.1 switch no longer starts the bridge of another copy of the app through an old logon task; the 7.1 page shows such a
-  task and can point it at this copy.
-- tools/setup-tasks.ps1 looked for the app inside the tools folder.
+- 7.1 playback no longer opens a recording device, which security tools reported as microphone use. It reads the playback side of the virtual cable.
+- An update no longer fails because a helper is still running.
 
 ## [1.1.0] - 2026-11-07
 

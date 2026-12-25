@@ -1,31 +1,28 @@
 name: check
 
-# Builds everything on Windows for each pull request; the Setup is a downloadable artifact of the run, for trying it out.
+# Every pull request is built and tried out on Windows; the Setup is a downloadable artifact of the run.
 on:
   pull_request:
 
 permissions:
   contents: read
 
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
-    runs-on: windows-latest
+  pages:
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Python sources compile
-        run: python -m compileall -q gui soundmode
-
-      - name: Build launcher, runtime and Setup
-        shell: pwsh
-        run: ./build.ps1
-
+      - run: npm install --no-save --no-package-lock playwright && npx playwright install --with-deps chromium
+      - run: node app/tests/ui.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: DolbyAccessCustom-Setup
-          path: dist/DolbyAccessCustom-Setup-*.exe
-          if-no-files-found: error
+          name: pages
+          path: app/tests/shots
+
+  build:
+    uses: ./.github/workflows/build.yml

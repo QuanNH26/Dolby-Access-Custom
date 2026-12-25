@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Vang</title>
+<link rel="stylesheet" href="vang.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><linearGradient id="vg" gradientUnits="userSpaceOnUse" x1="4" y1="0" x2="28" y2="0"><stop offset="0" stop-color="var(--lo)"/><stop offset=".5" stop-color="var(--md)"/><stop offset="1" stop-color="var(--hi)"/></linearGradient><linearGradient id="cv" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1000" y2="0"><stop offset="0" stop-color="var(--lo)"/><stop offset=".5" stop-color="var(--md)"/><stop offset="1" stop-color="var(--hi)"/></linearGradient></defs></svg>
+<div id="app">
+<header id="bar" data-tauri-drag-region>
+  <div class="brand hd" data-tauri-drag-region><svg data-logo width="26" height="26" viewBox="0 0 32 32" aria-hidden="true" fill="none" stroke="url(#vg)" stroke-linecap="round" stroke-linejoin="round"></svg><span data-tauri-drag-region>Vang</span></div>
+  <nav aria-label="Main" id="tabs"></nav>
+  <div class="drag" data-tauri-drag-region></div>
+  <button id="pill" aria-live="polite" hidden><i></i><span></span></button>
+  <button id="dev" title="Playback device"><span></span></button>
+  <div class="wc">
+    <button id="wmin" aria-label="Minimize"><svg width="12" height="12" stroke="currentColor"><path d="M1 6.5h10"/></svg></button>
+    <button id="wmax" aria-label="Maximize"><svg width="12" height="12" stroke="currentColor" fill="none"><path d="M1.5 1.5h9v9h-9z"/></svg></button>
+    <button id="wclose" class="x" aria-label="Close"><svg width="12" height="12" stroke="currentColor"><path d="M1 1l10 10M11 1L1 11"/></svg></button>
+  </div>
+</header>
+<section id="note" class="note" aria-live="polite" hidden></section>
+
+<main id="sound" hidden>
+  <div class="hero">
+    <div><h1 class="hd" id="title"></h1><p class="mu" id="sub"></p></div>
+    <div class="r"><button class="btn" id="compare" style="min-width:158px"></button><b id="onText" style="min-width:24px;text-align:right"></b><button class="sw" role="switch" id="on" aria-label="Sound modes"></button></div>
+  </div>
+  <div class="plot"><svg class="curve" id="curve"></svg></div>
+  <div class="lv">
+    <span><i style="background:var(--lo)"></i>Bass <b id="lo"></b></span>
+    <span><i style="background:var(--md)"></i>Mids <b id="md"></b></span>
+    <span><i style="background:var(--hi)"></i>Treble <b id="hi"></b></span>
+  </div>
+  <div class="deck">
+    <div class="modes" role="group" aria-label="Sound mode" id="modes"></div>
+    <div class="row">
+      <div id="tones"><span class="mu">Tone</span><div class="seg" role="group" aria-label="Tone"></div></div>
+      <span class="mu" id="toneNote"></span>
+      <div><span><b>7.1 surround</b> <span class="mu">for films and games</span></span><button class="sw" role="switch" id="sur" aria-label="7.1 surround"></button></div>
+    </div>
+    <div class="apps in" id="apps" hidden></div>
+  </div>
+</main>
+
+<main id="devices" class="page" hidden><div>
+  <h1 class="hd">Devices</h1>
+  <p class="mu" style="margin-top:6px;font-size:16px">Sound modes follow whichever headphones you are using.</p>
+  <div id="devs"></div>
+  <p class="mu">Connect new headphones and they show up here by themselves.</p>
+</div></main>
+
+<main id="settings" class="page" hidden><div>
+  <h1 class="hd" style="margin-bottom:24px">Settings</h1>
+  <div class="card">
+    <div class="ln"><span>Start with Windows</span><button class="sw" role="switch" data-set="start" aria-label="Start with Windows"></button></div>
+    <div class="ln"><span>Ask when new headphones connect</span><button class="sw" role="switch" data-set="ask" aria-label="Ask when new headphones connect"></button></div>
+    <div class="ln"><span>Appearance</span><div class="seg" role="group" aria-label="Appearance" id="themes"></div></div>
+  </div>
+  <h2>Updates</h2>
+  <div class="card">
+    <div class="ln"><span>Version <span id="ver"></span> <span class="mu" id="verNote"></span></span><button class="btn" id="verBtn"></button></div>
+    <div class="ln"><span>Download updates in the background</span><button class="sw" role="switch" data-set="auto" aria-label="Download updates in the background"></button></div>
+  </div>
+  <h2>Help</h2>
+  <div class="card">
+    <div class="ln"><span>Something sounds wrong</span><button class="btn" id="repair">Check and repair</button></div>
+    <button class="ln" id="adv" aria-expanded="false"><span>Advanced <span class="mu">activity log, technical details</span></span><svg class="ic" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+    <div id="advBox" class="in" style="display:flex;flex-wrap:wrap;gap:10px;padding:4px 0 16px" hidden><button class="btn" id="log">Open activity log</button><button class="btn" id="details">Copy technical details</button><button class="btn" id="winsound">Windows sound settings</button></div>
+  </div>
+</div></main>
+
+<main id="first" class="first" hidden>
+  <div class="box in" id="choose">
+    <h1 class="hd" id="fTitle"></h1><p id="fText"></p>
+    <div class="radio" role="radiogroup" aria-label="Headphones" id="fList"></div>
+    <div class="go" id="fGo"><button class="btn pri" id="use"></button><span id="useNote"></span></div>
+  </div>
+  <div class="hear in" id="hear" hidden>
+    <h1 class="hd">Hear the difference</h1><p>Play any song and switch between the two.</p>
+    <svg class="curve" id="curve2"></svg>
+    <div class="ab"><div class="seg" role="group" aria-label="Compare"><button id="abOff">Original</button><button id="abOn">With sound modes</button></div><button class="btn pri" id="done" style="min-height:52px;padding:0 26px;font-size:16px">Start listening</button></div>
+  </div>
+</main>
+<div id="toast" role="status" hidden></div>
+</div>
+<script src="common.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

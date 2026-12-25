@@ -1,0 +1,70 @@
+name: build
+
+# Tests, builds and tries out the app on Windows. Called by check.yml (pull requests) and release.yml (tags).
+on:
+  workflow_call:
+    inputs:
+      signed:
+        description: sign the update with the project's key (release); otherwise a throwaway key is used
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            app/target
+          key: vang-${{ hashFiles('app/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            vang-${{ hashFiles('app/Cargo.lock') }}-
+            vang-
+
+      - name: Get the Equalizer APO installer
+        shell: pwsh
+        run: ./app/get-parts.ps1
+
+      - name: Unit tests
+        working-directory: app
+        run: cargo test --release -p vang-core -p vang-helper
+
+      - name: Tauri command line
+        run: npm install -g @tauri-apps/cli@2.13.1
+
+      - name: Build the app and its installer
+        shell: pwsh
+        env:
+          SIGNING_KEY: ${{ inputs.signed && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
+        run: ./app/build.ps1
+
+      - name: Tests of the app
+        working-directory: app
+        run: cargo test --release -p vang
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Vang-Setup
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Try it out
+        if: ${{ !inputs.signed }}
+        shell: pwsh
+        timeout-minutes: 20
+        run: ./app/tests/windows.ps1
+
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && !inputs.signed }}
+        with:
+          name: test-results
+          path: app/tests/out
+          if-no-files-found: ignore

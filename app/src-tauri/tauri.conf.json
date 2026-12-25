@@ -1,0 +1,62 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Vang",
+  "identifier": "io.github.quannh26.vang",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "publisher": "QuanNH26",
+    "homepage": "https://github.com/QuanNH26/Dolby-Access-Custom",
+    "copyright": "MIT License, QuanNH26",
+    "shortDescription": "Sound modes for headphones",
+    "licenseFile": "../../LICENSE",
+    "createUpdaterArtifacts": true,
+    "resources": {
+      "../sound/*": "sound/",
+      "../target/release/vang-helper.exe": "vang-helper.exe",
+      "../../THIRD-PARTY.md": "THIRD-PARTY.md"
+    },
+    "windows": {
+      "webviewInstallMode": {
+        "type": "downloadBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "template": "installer/installer.nsi",
+        "languages": [
+          "English"
+        ],
+        "installerHooks": "installer/hooks.nsh"
+      }
+    }
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyMjZDRjM2M0IwRTk0NzkKUldSNWxBNDdOczhtSXBKZ09ORE5JYlRGMjY4Vis1ZVM4K3AveW9RWVFDMjFMeFc4cDFjMEZJT2sK",
+      "endpoints": [
+        "https://github.com/QuanNH26/Dolby-Access-Custom/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
+  }
+}
