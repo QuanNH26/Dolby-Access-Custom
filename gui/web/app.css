@@ -306,6 +306,7 @@ select:focus { border-color: var(--a1); }
 .check.bad i { background: rgba(255, 93, 108, .15); color: var(--bad); }
 .check b { display: block; font-weight: 600; font-size: 13px; }
 .check small { color: var(--muted); font-size: 12px; }
+.check .btn { display: block; margin-top: 8px; }
 @media (max-width: 1180px) { .chain { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 12px; } .node:nth-child(3)::after, .node:nth-child(3)::before { display: none; } }
 
 /* extra processing layers: one-click off / restore */
