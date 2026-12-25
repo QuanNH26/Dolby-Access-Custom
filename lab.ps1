@@ -38,21 +38,20 @@ function Quick($title, $g, $far) {
   $p = Start-Process $listen -ArgumentList 'play', $g, 0, 1000, -20, 4 -PassThru -WindowStyle Hidden; Start-Sleep 1.2
   "== $title | loop $(& $listen loop $g 1) | far $(& $listen record $far 1) | $((tasklist /m EqualizerAPO.dll | Out-String).Trim() -replace '\s+', ' ')"; $p.WaitForExit()
 }
-"hifi properties:"; $q = Get-Item "$R\{$hp}\Properties"; $q.GetValueNames() | % { $x = $q.GetValue($_); "   $_ = $(if ($x -is [byte[]]) { [BitConverter]::ToString($x) } else { $x })" }
-Mode $hp 5 6; Quick 'hifi SFX MFX' $hp 'Hi-Fi'
-Mode $hp 1 2; Quick 'hifi LFX GFX' $hp 'Hi-Fi'
-Mode $hp 5 7; Quick 'hifi SFX EFX' $hp 'Hi-Fi'
+Mode $hp 1 2
 New-Item -ItemType Directory -Force $v\download | Out-Null; Copy-Item $t\cable.zip $v\download\cable.zip
-& $v\vang-helper.exe surround 2 | Out-Default; Get-Content 'C:\Program Files\Vang\helper.json'
-$cab = Id 'CABLE Input*'; "cable $cab"
-Quick 'cable as set up' $cab 'Virtual Cable'
-"cable properties:"; $q = Get-Item "$R\{$cab}\Properties"; $q.GetValueNames() | % { $x = $q.GetValue($_); "   $_ = $(if ($x -is [byte[]]) { [BitConverter]::ToString($x) } else { $x })" }
-Mode $cab 5 7; Quick 'cable SFX EFX' $cab 'Virtual Cable'
-Mode $cab 1 2; Quick 'cable LFX GFX' $cab 'Virtual Cable'
-Mode $cab 5 6; Quick 'cable SFX MFX' $cab 'Virtual Cable'
-# two listeners at once, listener before player, player before listener
-$l = Start-Process $listen -ArgumentList 'loop', $cab, 8 -PassThru -NoNewWindow; Start-Sleep 1
-"second loop alone: $(& $listen loop $cab 1)"
-$p = Start-Process $listen -ArgumentList 'play', $cab, 4, 1000, -20, 3 -PassThru -NoNewWindow; Start-Sleep 1
-"loop with a player while another listens: $(& $listen loop $cab 1)"; $p.WaitForExit(); $l.WaitForExit()
+& $v\vang-helper.exe surround 2 | Out-Default
+$cab = Id 'CABLE Input*'
+function Try-Play($title) { foreach ($n in 1..2) {
+  "== $title"; $p = Start-Process $listen -ArgumentList 'play', $cab, 4, 1000, -20, 5 -PassThru -NoNewWindow; Start-Sleep 1.5
+  "  cable loop $(& $listen loop $cab 1)"; "  headphones loop $(& $listen loop $hp 1)"; $p.WaitForExit(); "  play exit $($p.ExitCode)" } }
+Set-Content "C:\Program Files\EqualizerAPO\config\Vang\vang.txt" '# none'
+Try-Play 'no app, no filters'
+New-Item -ItemType Directory -Force $env:APPDATA\Vang | Out-Null
+"{`"onboarded`":true,`"on`":true,`"devices`":{`"$hp`":{`"name`":`"x`",`"on`":true,`"profile`":`"music`",`"tone`":`"Off`"}},`"surround`":true,`"surround_apps`":[],`"start_with_windows`":false,`"ask_new`":false,`"auto_download`":false,`"theme`":`"system`",`"last_version`":`"2.0.0`"}" | Set-Content $env:APPDATA\Vang\settings.json
+$a = Start-Process $v\vang.exe -ArgumentList '--hidden' -PassThru; Start-Sleep 5
+Get-Content "C:\Program Files\EqualizerAPO\config\Vang\vang.txt" | % { $_.Substring(0, [Math]::Min(150, $_.Length)) }
+Try-Play 'with the app'
+Get-Content $env:APPDATA\Vang\activity.log
+Get-Content C:\Windows\ServiceProfiles\LocalService\AppData\Local\Temp\EqualizerAPO.log | ? { $_ -notmatch 'TRACE' } | select -First 20
 exit 0
