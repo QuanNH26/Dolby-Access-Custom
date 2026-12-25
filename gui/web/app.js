@@ -357,7 +357,7 @@ function renderSurround() {
   const nodes = [
     [apps.length ? "ok" : "warn", "Apps → CABLE Input", apps.length ? `${apps.length} app${apps.length > 1 ? "s" : ""} routed` : "No app routed yet"],
     [!st.installed ? "bad" : is71 ? "ok" : "warn", "CABLE Input 7.1", !st.installed ? "VB-CABLE missing" : `${c.channels || "?"} ch · ${c.rate ? c.rate / 1000 + " kHz" : "?"}`],
-    [c.eapo && hrirOk ? "ok" : "bad", "HRIR virtualizer", c.eapo && hrirOk ? "Dolby Movie HRIR · binaural" : !c.eapo ? "Equalizer APO not on CABLE" : "7.1 config/HRIR missing"],
+    [c.eapo && !c.eapo_move && hrirOk ? "ok" : "bad", "HRIR virtualizer", c.eapo_move ? "Needs a fix, see below" : c.eapo && hrirOk ? "Dolby Movie HRIR · binaural" : !c.eapo ? "Equalizer APO not on CABLE" : "7.1 config/HRIR missing"],
     [st.bridge_running ? "ok" : "warn", "Bridge", st.bridge_running ? "Running" : "Stopped"],
     [loop ? "bad" : dflt ? "ok" : "warn", "Headphones", loop ? "Default is CABLE Input (loop!)" : hp],
   ];
@@ -366,17 +366,19 @@ function renderSurround() {
   $("surApps").innerHTML = apps.length ? apps.map((a) => `<span class="app-chip"><i></i>${esc(a.replace(/\.exe$/i, ""))}</span>`).join("")
     : `<p class="hint">No app is sent to CABLE Input yet. Music and video playing to your headphones stay stereo.</p>`;
 
-  const fmt = (o, t, s) => `<div class="check ${o}"><i>${o === "ok" ? "✓" : o === "warn" ? "!" : "×"}</i><div><b>${esc(t)}</b><small>${esc(s)}</small></div></div>`;
+  const fmt = (o, t, s, fix) => `<div class="check ${o}"><i>${o === "ok" ? "✓" : o === "warn" ? "!" : "×"}</i><div><b>${esc(t)}</b><small>${esc(s)}</small>${fix ? `<button class="btn ghost sm" id="surFix">${esc(fix)}</button>` : ""}</div></div>`;
   $("surChecks").innerHTML = [
     fmt(st.installed ? "ok" : "bad", "VB-CABLE installed", st.installed ? "CABLE Input and CABLE Output found" : "Run the installer in vendor\\VBCABLE"),
     fmt(!st.installed ? "bad" : is71 ? "ok" : "warn", "CABLE Input set to 7.1", is71 ? `8 channels · ${c.rate ? c.rate / 1000 + " kHz" : ""}` : "Sound settings → CABLE Input → Configure → 7.1 Surround"),
-    fmt(c.eapo ? "ok" : "bad", "Equalizer APO on CABLE Input", c.eapo ? "Attached" : "Add CABLE Input in Equalizer APO's Configurator, then reboot"),
+    fmt(!c.eapo || c.eapo_move ? "bad" : "ok", "Equalizer APO on CABLE Input", !c.eapo ? "Not attached yet"
+      : c.eapo_move ? "Runs too late for the bridge, so 7.1 is only mixed down to stereo" : "Attached", c.guid && (!c.eapo || c.eapo_move) ? (c.eapo ? "Fix" : "Attach") : ""),
     fmt(v.configured ? "ok" : "bad", "7.1 virtualizer in config", v.configured ? "Runs only on 8-channel output" : "surround71.txt is not included"),
     fmt(hrirOk ? "ok" : "bad", "HRIR files", (v.hrir || []).length ? ((v.hrir_missing || []).length ? "Missing: " + v.hrir_missing.join(", ") : v.hrir.join(", ")) : "No sur_*.wav convolution found"),
-    fmt(st.bridge_running ? "ok" : "warn", "Bridge running", st.bridge_running ? "CABLE Output → " + hp : "Turn it on with the switch above"),
+    fmt(st.bridge_running ? "ok" : "warn", "Bridge running", st.bridge_running ? "CABLE Input → " + hp : "Turn it on with the switch above"),
     fmt(st.task ? "ok" : "warn", "Starts at logon", st.task ? `Task: ${st.task.status || "ready"}` : "Logon task not found"),
     fmt(loop ? "bad" : "ok", "Headphones are the default device", loop ? "Make your headphones the default, not CABLE Input" : hp),
   ].join("");
+  if ($("surFix")) $("surFix").disabled = !!(S && S.task);
   renderSurTest();
 }
 function renderSurTest() {
@@ -499,6 +501,11 @@ function bind() {
     const on = e.target.checked; $("surPowerLabel").textContent = on ? "Starting…" : "Stopping…";
     const r = await call("surround_bridge", on); if (!r.ok) toast(r.error, "warn");
     setTimeout(() => loadSurround(true), 800);
+  });
+  $("surChecks").addEventListener("click", async (e) => {
+    if (!e.target.closest("#surFix")) return;
+    e.target.disabled = true; const r = await call("attach", SUR.cable.guid); if (!r.ok) toast(r.error, "warn");
+    loadSurround(true); poll();
   });
   $("surTest").addEventListener("click", async () => {
     const r = await call("surround_test"); if (!r.ok) toast(r.error, "warn"); else toast(`Playing the 7.1 sweep (~${r.seconds} s)…`);

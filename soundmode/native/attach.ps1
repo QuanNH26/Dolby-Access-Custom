@@ -3,6 +3,8 @@
 # without that window. Run elevated by gui/api.py (one UAC prompt). Result JSON goes to -Out.
 #   -Action attach  -Device <endpoint guid>  [-KeepOriginal]   keep the maker's effect (Nahimic, Realtek...) chained behind EAPO
 #   -Action detach  -Device <endpoint guid>                    put the device back exactly as it was
+# "CABLE Input" (7.1) always gets the post-mix part in the MFX slot: bridge.exe reads that device through loopback, which
+# Windows takes before the EFX slot. Attaching it again moves an existing EFX install over.
 # The FxProperties key is exported to <project>\backups before any change. Windows Audio is restarted afterwards
 # (instead of a reboot) so the change is live straight away.
 param([ValidateSet('attach', 'detach')][string]$Action, [string]$Device, [string]$Root, [string]$Out, [switch]$KeepOriginal, [switch]$NoRestart)
@@ -58,6 +60,16 @@ try {
             Start-Process regsvr32.exe -ArgumentList '/s', '"C:\Program Files\EqualizerAPO\EqualizerAPO.dll"' -Wait
         }
         $installed = (Test-Path $fx) -and ($ALL | Where-Object { Is-Eapo (Get-Val $fx $_) })
+        $isCable = $props.'{a45c254e-df1c-4efd-8020-67d146a850e0},2' -eq 'CABLE Input'
+        if ($installed -and $isCable -and (Is-Eapo (Get-Val $fx $EFX))) {
+            EpSet 'FxProperties' $MFX $POST 'String'
+            if ($null -eq (Get-Val $fx $MODES[$MFX])) { EpSet 'FxProperties' $MODES[$MFX] ([string[]]@($DEFAULT_MODE)) 'MultiString' }
+            $o = Get-Val $child $EFX
+            if ($o -and $o -notin '!KEY', '!VALUE') { EpSet 'FxProperties' $EFX $o 'String' } else { EpDel 'FxProperties' $EFX }
+            Note 'Equalizer APO moved to the MFX slot'
+            if (-not $NoRestart) { Restart-Service -Name Audiosrv -Force; Note 'Windows Audio restarted' }
+            $res.mode = 'SFX_MFX'; $res.ok = $true; Done
+        }
         if ($installed) { Note 'Equalizer APO was already attached'; $res.ok = $true; Done }
 
         New-Item -Path $child -Force | Out-Null
@@ -72,7 +84,7 @@ try {
         $hasNew = $false; foreach ($n in @($SFX, $MFX, $EFX, "$F,13", "$F,14", "$F,15")) { if ($null -ne (Get-Val $fx $n)) { $hasNew = $true } }
         $hasOld = ($null -ne (Get-Val $fx $LFX)) -or ($null -ne (Get-Val $fx $GFX))
         $combined = $null -ne (Get-Val "$ep\Properties" '{b3f8fa53-0004-438e-9003-51a46e139bfc},41')   # Win11 combined Bluetooth device
-        $mode = if ($hasOld -and -not $hasNew) { 'LFX_GFX' } elseif ($combined) { 'SFX_MFX' } else { 'SFX_EFX' }
+        $mode = if ($hasOld -and -not $hasNew -and -not $isCable) { 'LFX_GFX' } elseif ($combined -or $isCable) { 'SFX_MFX' } else { 'SFX_EFX' }
         $res.mode = $mode
 
         function Pick($a, $b, $fallback) { if ($orig[$a] -eq '!VALUE' -and $orig[$b] -eq '!VALUE') { $fallback } else { $orig[$a] } }

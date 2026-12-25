@@ -1,7 +1,7 @@
 """7.1 surround status/control for the GUI, on top of the backend the soundmode side built:
 
   CABLE Input (VB-Audio, set to 7.1)  -- Equalizer APO runs soundmode/surround71.txt on it (14-ch HRIR -> binaural)
-  CABLE Output -> soundmode/native/bridge.exe -> default playback device (the headphones)
+  soundmode/native/bridge.exe reads the CABLE Input mix (loopback, no recording device) -> default playback device
   task "Dolby Access Custom 7.1 Bridge" starts the bridge at logon; play71.exe plays the 7.1 test sweep.
 
 Only apps sent to "CABLE Input" are virtualised; normal stereo playback to the headphones never passes here.
@@ -46,6 +46,12 @@ def _format(props):
     # the registry blob is an 8-byte PROPVARIANT header (VT_BLOB + size) followed by the WAVEFORMATEX
     ch = int.from_bytes(blob[10:12], "little"); sr = int.from_bytes(blob[12:16], "little")
     return ch, sr
+
+
+def _eapo_after_loopback(guid):
+    """Equalizer APO's post-mix part sits in the EFX slot, which Windows runs after the point the bridge reads from."""
+    v = detect._reg_values(rf"{detect.RENDER}\{{{guid}}}\FxProperties").get(f"{detect._FX},7", "")
+    return isinstance(v, str) and v.strip("{}").lower() in detect.EAPO_CLSIDS
 
 
 def _eapo_on(guid):
@@ -132,12 +138,13 @@ def status():
     if render:
         guid, st, props = render
         ch, sr = _format(props)
-        out["cable"] = {"guid": guid, "connected": st == 1, "channels": ch, "rate": sr, "eapo": _eapo_on(guid)}
+        out["cable"] = {"guid": guid, "connected": st == 1, "channels": ch, "rate": sr, "eapo": _eapo_on(guid),
+                        "eapo_move": _eapo_after_loopback(guid)}
         out["apps"] = _routed_apps(guid)
     if capture: out["capture_guid"] = capture[0]
     out["virtualizer"] = _virtualizer()
     v, c = out["virtualizer"], out.get("cable") or {}
-    out["ready"] = bool(out["installed"] and c.get("channels") == 8 and c.get("eapo") and v["configured"]
+    out["ready"] = bool(out["installed"] and c.get("channels") == 8 and c.get("eapo") and not c.get("eapo_move") and v["configured"]
                         and not v["hrir_missing"] and out["bridge_running"])
     return out
 
@@ -148,9 +155,9 @@ def bridge(on):
         if _task():
             subprocess.run(["schtasks", "/run", "/tn", TASK], capture_output=True, timeout=10, creationflags=NOWIN)
         else:
-            cap = _endpoint(CAPTURE, "CABLE Output")
-            if not cap: raise RuntimeError("VB-CABLE is not installed (no CABLE Output device)")
-            subprocess.Popen([str(BRIDGE), cap[0]], creationflags=NOWIN | subprocess.DETACHED_PROCESS)
+            cable = _endpoint(detect.RENDER, "CABLE Input")
+            if not cable: raise RuntimeError("VB-CABLE is not installed (no CABLE Input device)")
+            subprocess.Popen([str(BRIDGE), cable[0]], creationflags=NOWIN | subprocess.DETACHED_PROCESS)
         return True
     subprocess.run(["taskkill", "/im", "bridge.exe", "/f"], capture_output=True, timeout=10, creationflags=NOWIN)
     return False

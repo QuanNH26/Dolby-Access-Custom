@@ -1,6 +1,6 @@
 # soundmode: Dolby-like 7.1 headphone virtualizer for "CABLE Input" (VB-Audio), set to 7.1 in Windows.
 # HRIR = Dolby Atmos for Headphones, Movie/Balanced, measured per speaker (dolby-probe/runs/sur_dolby_movie).
-# Output: binaural L/R; CABLE Output is played to the headphones with "Listen to this device".
+# Output: binaural L/R, played to the headphones by soundmode\native\bridge.exe.
 If: outputChannelCount == 8
   Channel: SUB
   Filter: ON LP Fc 120 Hz

@@ -1,0 +1,31 @@
+name: check
+
+# Builds everything on Windows for each pull request; the Setup is a downloadable artifact of the run, for trying it out.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Python sources compile
+        run: python -m compileall -q gui soundmode
+
+      - name: Build launcher, runtime and Setup
+        shell: pwsh
+        run: ./build.ps1
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DolbyAccessCustom-Setup
+          path: dist/DolbyAccessCustom-Setup-*.exe
+          if-no-files-found: error

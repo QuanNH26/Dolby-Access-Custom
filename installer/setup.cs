@@ -88,15 +88,27 @@ static class Setup
         return p;
     }
 
-    static void StopApp(string dir)
+    // everything of ours that runs from the install dir and would keep its files locked: the window (runtime\pythonw.exe),
+    // the launcher and the native helpers. Returns true if the 7.1 bridge was one of them.
+    static bool StopApp(string dir)
     {
-        // the window runs as runtime\pythonw.exe inside the install dir
-        string d = dir.TrimEnd('\\') + "\\";
-        foreach (var p in Process.GetProcessesByName("pythonw"))
-        {
-            try { if (p.MainModule.FileName.StartsWith(d, StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); } }
-            catch { }
-        }
+        string d = Path.GetFullPath(dir).TrimEnd('\\') + "\\"; bool bridge = false;
+        foreach (var name in new[] { "pythonw", "python", Path.GetFileNameWithoutExtension(Exe), "bridge", "audiohelper", "play71" })
+            foreach (var p in Process.GetProcessesByName(name))
+            {
+                try
+                {
+                    if (p.MainModule.FileName.StartsWith(d, StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(5000); bridge |= name == "bridge"; }
+                }
+                catch { }   // another user's process, or it just closed
+            }
+        return bridge;
+    }
+
+    static void StartBridge(string dir)   // 7.1 was on before the update: turn it back on
+    {
+        string exe = Path.Combine(dir, @"soundmode\native\bridge.exe");
+        try { if (File.Exists(exe)) Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(exe) }); } catch { }
     }
 
     static string Self { get { return System.Reflection.Assembly.GetEntryAssembly().Location; } }
@@ -160,7 +172,7 @@ static class Setup
         Action<int, string> say = progress ?? ((a, b) => { });
         string dir = o.Dir;
         say(0, "Closing " + App + " if it is running...");
-        StopApp(dir);
+        bool bridge = StopApp(dir);
         Directory.CreateDirectory(dir);
         string ver = (ZipText(zip, "VERSION") ?? "").Trim();
         using (var z = ZipFile.OpenRead(zip))
@@ -202,6 +214,7 @@ static class Setup
             k.SetValue("NoModify", 1, RegistryValueKind.DWord); k.SetValue("NoRepair", 1, RegistryValueKind.DWord);
             k.SetValue("DesktopShortcut", o.Desktop ? 1 : 0, RegistryValueKind.DWord);
         }
+        if (bridge) StartBridge(dir);
         say(100, "Done.");
         if (o.Launch) LaunchApp(dir);
     }

@@ -13,7 +13,7 @@
 #>
 param([switch]$Yes)
 $ErrorActionPreference = "Stop"
-$Root = Split-Path -Parent $MyInvocation.MyCommand.Path
+$Root = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $Ctl = Join-Path $Root "hesuvi-control"
 $Apo = "C:\Program Files\EqualizerAPO"
 $TaskName = "HeSuVi Logon Check"
@@ -93,16 +93,16 @@ elseif (Ask "Tao tac vu '$GuardTask' chay an khi dang nhap (tu tat che do cua ap
 
 Step "8. Am thanh vom 7.1 (VB-CABLE -> tai nghe)"
 $BridgeTask = "Dolby Access Custom 7.1 Bridge"
-$capKey = Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Capture" | Where-Object {
-  (Get-ItemProperty "$($_.PSPath)\Properties" -ErrorAction SilentlyContinue).'{a45c254e-df1c-4efd-8020-67d146a850e0},2' -eq "CABLE Output" } | Select-Object -First 1
-if (-not $capKey) { Warn "Chua cai VB-CABLE (vendor\VBCABLE), bo qua 7.1." }
+$cabKey = Get-ChildItem "HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render" | Where-Object {
+  (Get-ItemProperty "$($_.PSPath)\Properties" -ErrorAction SilentlyContinue).'{a45c254e-df1c-4efd-8020-67d146a850e0},2' -eq "CABLE Input" } | Select-Object -First 1
+if (-not $cabKey) { Warn "Chua cai VB-CABLE (vendor\VBCABLE), bo qua 7.1." }
 else {
-  $capGuid = $capKey.PSChildName.Trim("{}")
+  $cabGuid = $cabKey.PSChildName.Trim("{}")
   $bridge = Join-Path $Root "soundmode\native\bridge.exe"
   $bt = Get-ScheduledTask -TaskName $BridgeTask -ErrorAction SilentlyContinue
-  if ($bt -and $bt.Actions[0].Execute -eq $bridge -and $bt.Actions[0].Arguments -eq $capGuid) { Ok "Bridge 7.1 da chay khi dang nhap" }
+  if ($bt -and $bt.Actions[0].Execute -eq $bridge -and $bt.Actions[0].Arguments -eq $cabGuid) { Ok "Bridge 7.1 da chay khi dang nhap" }
   elseif (Ask "Tao tac vu '$BridgeTask' chay an khi dang nhap (chuyen am tu CABLE ra tai nghe, thay cho 'Listen')?") {
-    $a = New-ScheduledTaskAction -Execute $bridge -Argument $capGuid
+    $a = New-ScheduledTaskAction -Execute $bridge -Argument $cabGuid
     $s = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
     if ($bt) { Set-ScheduledTask -TaskName $BridgeTask -Action $a -Settings $s | Out-Null }
     else { Register-ScheduledTask -TaskName $BridgeTask -Action $a -Settings $s -Trigger (New-ScheduledTaskTrigger -AtLogOn -User $env:USERNAME) | Out-Null }

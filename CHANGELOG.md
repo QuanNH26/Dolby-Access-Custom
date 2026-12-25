@@ -4,6 +4,19 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [Unreleased]
 
+### Changed
+- The 7.1 bridge follows the default playback device within about a second and stops the headphone stream while nothing plays.
+- The native helpers carry a publisher, name and version in their file properties.
+
+### Fixed
+- The 7.1 bridge no longer opens a recording device. It read "CABLE Output", which Windows and security tools report as
+  microphone use; it now reads the playback side of the cable (CABLE Input) instead.
+- Setup stops the 7.1 bridge and the other helpers before an update or uninstall (a running bridge.exe kept its file
+  locked) and turns the bridge back on after an update.
+- 7.1: Equalizer APO now sits where the bridge can hear it (MFX slot of CABLE Input). PCs set up earlier get a **Fix** button on
+  the 7.1 page (one admin prompt); until then 7.1 is mixed down to plain stereo.
+- tools/setup-tasks.ps1 looked for the app inside the tools folder.
+
 ## [1.1.0] - 2026-11-07
 
 ### Changed
