@@ -9,7 +9,12 @@ mod shell;
 mod update;
 
 #[cfg(windows)]
-fn main() { shell::run() }
+fn main() {
+    // reqwest needs a provider before its first download; ring is what the updater plug-in uses too
+    #[allow(deprecated)]
+    let _ = rustls::crypto::ring::default_provider().install_default();
+    shell::run()
+}
 
 /// The app only makes sense on Windows; elsewhere just the tests of `settings` build.
 #[cfg(not(windows))]
