@@ -1,0 +1,36 @@
+name: exp-task
+on:
+  push:
+    branches: ["claude/exp-task"]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          Start-Service AudioEndpointBuilder; Start-Service Audiosrv; $t = $env:RUNNER_TEMP
+          & cmd /c soundmode\native\build.cmd
+          curl.exe -fsSL -o $t\cable.zip https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack45.zip; Expand-Archive $t\cable.zip $t\cable
+          $store = [System.Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublisher','LocalMachine'); $store.Open('ReadWrite')
+          $store.Add((Get-AuthenticodeSignature $t\cable\vbaudio_cable64_win10.cat).SignerCertificate); $store.Add((Get-AuthenticodeSignature $t\cable\vbaudio_cable64_win10.sys).SignerCertificate); $store.Close()
+          (Start-Process $t\cable\VBCABLE_Setup_x64.exe -ArgumentList '-i','-h' -PassThru -WorkingDirectory $t\cable).WaitForExit(60000) | Out-Null
+          $me = "$t\Người dùng\app"; New-Item -ItemType Directory -Force $me | Out-Null; Copy-Item gui,soundmode $me -Recurse
+          $old = "$t\other copy"; New-Item -ItemType Directory -Force $old | Out-Null; Copy-Item soundmode\native\bridge.exe $old
+          Register-ScheduledTask -TaskName 'Dolby Access Custom 7.1 Bridge' -Action (New-ScheduledTaskAction -Execute "$old\bridge.exe" -Argument 'x') | Out-Null
+          $py = @'
+          import sys, subprocess, time
+          sys.path[:0] = [sys.argv[1], sys.argv[1] + r"\gui"]
+          sys.stdout.reconfigure(encoding="utf-8")
+          import surround as s
+          paths = lambda: subprocess.run(["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; (Get-Process bridge -ErrorAction SilentlyContinue).Path"], capture_output=True, encoding="utf-8").stdout.strip()
+          print("RESULT foreign task:", s.status()["task"])
+          s.bridge(True); time.sleep(2); print("RESULT running:", paths()); s.bridge(False)
+          print("RESULT set:", subprocess.run("powershell.exe " + s.task_command()).returncode); s._task_exe.cache_clear()
+          print("RESULT own task:", s.status()["task"])
+          s.bridge(True); time.sleep(3); print("RESULT running:", paths()); s.bridge(False)
+          '@
+          Set-Content $t\t.py ($py -replace '(?m)^          ', '') -Encoding utf8; python $t\t.py $me
