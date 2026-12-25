@@ -180,7 +180,7 @@ fn engine_loads(guid: &str) -> Option<bool> {
 
 /// Looks whether the sound modes really take hold, and tries the other effect slots when they do not.
 fn verify(r: &mut Progress, guid: &str) {
-    if engine_loads(guid) != Some(false) { return }
+    match engine_loads(guid) { Some(true) => return, None => { r.note("The device is not ready, so the sound engine was not checked"); return } Some(false) => {} }
     let old = !attach::uses_old_slots(guid);
     let mut switch = |old| with_audio_stopped(|| attach::use_slots(guid, old)).unwrap_or_else(|e| r.note(&e));
     switch(old);

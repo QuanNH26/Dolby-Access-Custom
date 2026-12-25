@@ -116,7 +116,9 @@ pub fn with_audio_stopped<T>(work: impl FnOnce() -> Res<T>) -> Res<T> {
         let _ = ControlService(audio.0, SERVICE_CONTROL_STOP, &mut s);
     }
     audio.wait(SERVICE_STOPPED, 15);
-    std::thread::sleep(Duration::from_millis(300));   // audiodg.exe lets go of its plug-ins a moment later
+    // audiodg.exe outlives the service for a while and keeps plug-ins loaded; Windows starts a new one by itself
+    let _ = quiet(system("taskkill.exe"), &["/f", "/im", "audiodg.exe"]);
+    std::thread::sleep(Duration::from_millis(300));
     let r = work();
     let mut up = false;
     for _ in 0..3 {

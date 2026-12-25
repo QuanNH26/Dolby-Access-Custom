@@ -87,13 +87,13 @@ async function arrives(dev, channel, hz, db = -30) {
       for (let i = 0; i < n; i++) { const v = Math.round(1500 * Math.sin(i / 48000 * 440 * 2 * Math.PI)); b.writeInt16LE(v, 44 + i * 4); b.writeInt16LE(v, 46 + i * 4); }
       fs.writeFileSync(wav, b);
       const pw = spawn("pwsh", ["-NoProfile", "-Command", `(New-Object Media.SoundPlayer '${wav}').PlaySync()`]);
-      const chip = await until(async () => (await page.$$("#apps .chip")).length && page.$("#apps .chip"), 15000);
+      const chip = await until(() => page.$("#apps .chip:has-text('pwsh')"), 15000);
       check("the playing app shows up", chip, chip ? await page.textContent("#apps") : JSON.stringify((await state()).surround)); await shot("16-apps");
       if (chip) {
-        await chip.click();
+        await page.click("#apps .chip:has-text('pwsh')");
         check("it is sent to 7.1", await until(async () => (await state()).surround.apps.some(a => a.surround), 8000)); await sleep(800); await shot("17-app-in-71");
         const w = levels(listen("loop", cable, 1.5)); console.log("  at the cable:", JSON.stringify(w)); check("its sound goes through the cable", w[0] > -60);
-        await (await page.$("#apps .chip")).click(); check("and back", await until(async () => !(await state()).surround.apps.some(a => a.surround), 8000));
+        await page.click("#apps .chip:has-text('pwsh')"); check("and back", await until(async () => !(await state()).surround.apps.some(a => a.surround), 8000));
       }
       pw.kill();
       await page.click("#sur"); check("7.1 off", await until(async () => !(await state()).surround.on, 4000));
