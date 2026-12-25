@@ -26,12 +26,33 @@ reg query HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Audio; reg query 'HKCR\
 Set-ItemProperty HKLM:\SOFTWARE\EqualizerAPO EnableTrace 'true'
 $cfg = 'C:\Program Files\EqualizerAPO\config'; Set-Content $cfg\Vang\vang.txt 'Preamp: -20 dB'
 State 'after setup, -20 dB for all' $hp
-Restart-Service Audiosrv -Force; Start-Sleep 2; State 'after another restart' $hp
-Restart-Service AudioEndpointBuilder -Force; Start-Service Audiosrv; Start-Sleep 3; State 'after endpoint builder restart' $hp
+$F = '{d04e05a6-594b-4fb6-a80d-01af5eed7d1d}'; $M = '{d3993a3f-99c2-4402-b5ec-a92a0367664b}'; $D = '{C18E2F7E-933D-4965-B7D1-1EEF228D2AF3}'
+function Mode($g, $a, $b) {
+  Stop-Service Audiosrv -Force; Start-Sleep 1
+  $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\{$g}\FxProperties", 'ReadWriteSubTree', 'SetValue, QueryValues')
+  foreach ($n in $k.GetValueNames()) { $k.DeleteValue($n) }
+  $k.SetValue("$F,$a", '{EACD2258-FCAC-4FF4-B36D-419E924A6D79}', 'String'); $k.SetValue("$F,$b", '{EC1CC9CE-FAED-4822-828A-82A81A6F018F}', 'String')
+  foreach ($n in $a, $b) { if ($n -ge 5) { $k.SetValue("$M,$n", [string[]]@($D), 'MultiString') } }; $k.Close(); Start-Service Audiosrv; Start-Sleep 2
+}
+function Quick($title, $g, $far) {
+  $p = Start-Process $listen -ArgumentList 'play', $g, 0, 1000, -20, 4 -PassThru -WindowStyle Hidden; Start-Sleep 1.2
+  "== $title | loop $(& $listen loop $g 1) | far $(& $listen record $far 1) | $((tasklist /m EqualizerAPO.dll | Out-String).Trim() -replace '\s+', ' ')"; $p.WaitForExit()
+}
+"hifi properties:"; $q = Get-Item "$R\{$hp}\Properties"; $q.GetValueNames() | % { $x = $q.GetValue($_); "   $_ = $(if ($x -is [byte[]]) { [BitConverter]::ToString($x) } else { $x })" }
+Mode $hp 5 6; Quick 'hifi SFX MFX' $hp 'Hi-Fi'
+Mode $hp 1 2; Quick 'hifi LFX GFX' $hp 'Hi-Fi'
+Mode $hp 5 7; Quick 'hifi SFX EFX' $hp 'Hi-Fi'
 New-Item -ItemType Directory -Force $v\download | Out-Null; Copy-Item $t\cable.zip $v\download\cable.zip
 & $v\vang-helper.exe surround 2 | Out-Default; Get-Content 'C:\Program Files\Vang\helper.json'
-$cab = Id 'CABLE Input*'; "cable $cab"; Fx $cab; State 'cable' $cab; State 'headphones again' $hp
-Get-WinEvent -LogName 'Microsoft-Windows-Audio/Operational' -MaxEvents 25 -EA SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.Id) $($_.Message)" }
-Get-WinEvent -FilterHashtable @{ LogName = 'Application'; Level = 1, 2, 3 } -MaxEvents 10 -EA SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss')) $($_.ProviderName) $($_.Message)" }
-Get-WinEvent -FilterHashtable @{ LogName = 'Microsoft-Windows-CodeIntegrity/Operational' } -MaxEvents 10 -EA SilentlyContinue | % { "$($_.TimeCreated.ToString('HH:mm:ss')) CI $($_.Message)" }
+$cab = Id 'CABLE Input*'; "cable $cab"
+Quick 'cable as set up' $cab 'Virtual Cable'
+"cable properties:"; $q = Get-Item "$R\{$cab}\Properties"; $q.GetValueNames() | % { $x = $q.GetValue($_); "   $_ = $(if ($x -is [byte[]]) { [BitConverter]::ToString($x) } else { $x })" }
+Mode $cab 5 7; Quick 'cable SFX EFX' $cab 'Virtual Cable'
+Mode $cab 1 2; Quick 'cable LFX GFX' $cab 'Virtual Cable'
+Mode $cab 5 6; Quick 'cable SFX MFX' $cab 'Virtual Cable'
+# two listeners at once, listener before player, player before listener
+$l = Start-Process $listen -ArgumentList 'loop', $cab, 8 -PassThru -NoNewWindow; Start-Sleep 1
+"second loop alone: $(& $listen loop $cab 1)"
+$p = Start-Process $listen -ArgumentList 'play', $cab, 4, 1000, -20, 3 -PassThru -NoNewWindow; Start-Sleep 1
+"loop with a player while another listens: $(& $listen loop $cab 1)"; $p.WaitForExit(); $l.WaitForExit()
 exit 0
