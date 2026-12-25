@@ -366,7 +366,7 @@ function renderSurround() {
   $("surApps").innerHTML = apps.length ? apps.map((a) => `<span class="app-chip"><i></i>${esc(a.replace(/\.exe$/i, ""))}</span>`).join("")
     : `<p class="hint">No app is sent to CABLE Input yet. Music and video playing to your headphones stay stereo.</p>`;
 
-  const fmt = (o, t, s, fix) => `<div class="check ${o}"><i>${o === "ok" ? "✓" : o === "warn" ? "!" : "×"}</i><div><b>${esc(t)}</b><small>${esc(s)}</small>${fix ? `<button class="btn ghost sm" id="surFix">${esc(fix)}</button>` : ""}</div></div>`;
+  const fmt = (o, t, s, fix, act = "eapo") => `<div class="check ${o}"><i>${o === "ok" ? "✓" : o === "warn" ? "!" : "×"}</i><div><b>${esc(t)}</b><small>${esc(s)}</small>${fix ? `<button class="btn ghost sm" data-surfix="${act}">${esc(fix)}</button>` : ""}</div></div>`;
   $("surChecks").innerHTML = [
     fmt(st.installed ? "ok" : "bad", "VB-CABLE installed", st.installed ? "CABLE Input and CABLE Output found" : "Run the installer in vendor\\VBCABLE"),
     fmt(!st.installed ? "bad" : is71 ? "ok" : "warn", "CABLE Input set to 7.1", is71 ? `8 channels · ${c.rate ? c.rate / 1000 + " kHz" : ""}` : "Sound settings → CABLE Input → Configure → 7.1 Surround"),
@@ -375,10 +375,11 @@ function renderSurround() {
     fmt(v.configured ? "ok" : "bad", "7.1 virtualizer in config", v.configured ? "Runs only on 8-channel output" : "surround71.txt is not included"),
     fmt(hrirOk ? "ok" : "bad", "HRIR files", (v.hrir || []).length ? ((v.hrir_missing || []).length ? "Missing: " + v.hrir_missing.join(", ") : v.hrir.join(", ")) : "No sur_*.wav convolution found"),
     fmt(st.bridge_running ? "ok" : "warn", "Bridge running", st.bridge_running ? "CABLE Input → " + hp : "Turn it on with the switch above"),
-    fmt(st.task ? "ok" : "warn", "Starts at logon", st.task ? `Task: ${st.task.status || "ready"}` : "Logon task not found"),
+    fmt(st.task && st.task.ours ? "ok" : "warn", "Starts at logon", !st.task ? "Logon task not found" : st.task.ours ? `Task: ${st.task.status || "ready"}`
+      : `Starts another copy of the app: ${st.task.exe}`, st.task && !st.task.ours ? "Use this copy" : "", "task"),
     fmt(loop ? "bad" : "ok", "Headphones are the default device", loop ? "Make your headphones the default, not CABLE Input" : hp),
   ].join("");
-  if ($("surFix")) $("surFix").disabled = !!(S && S.task);
+  document.querySelectorAll("[data-surfix]").forEach((b) => { b.disabled = !!(S && S.task); });
   renderSurTest();
 }
 function renderSurTest() {
@@ -503,8 +504,8 @@ function bind() {
     setTimeout(() => loadSurround(true), 800);
   });
   $("surChecks").addEventListener("click", async (e) => {
-    if (!e.target.closest("#surFix")) return;
-    e.target.disabled = true; const r = await call("attach", SUR.cable.guid); if (!r.ok) toast(r.error, "warn");
+    const b = e.target.closest("[data-surfix]"); if (!b) return;
+    b.disabled = true; const r = b.dataset.surfix === "task" ? await call("surround_task") : await call("attach", SUR.cable.guid); if (!r.ok) toast(r.error, "warn");
     loadSurround(true); poll();
   });
   $("surTest").addEventListener("click", async () => {

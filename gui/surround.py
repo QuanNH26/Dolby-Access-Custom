@@ -7,7 +7,7 @@
 Only apps sent to "CABLE Input" are virtualised; normal stereo playback to the headphones never passes here.
 Read-only except bridge start/stop and the test sweep. Never touches the Bluetooth Hands-Free endpoint.
 """
-import re, subprocess, winreg
+import functools, re, subprocess, winreg
 from pathlib import Path
 from soundmode import detect
 
@@ -102,7 +102,28 @@ def _task():
     except Exception: return None
     if out.returncode != 0: return None
     cols = [c.strip('"') for c in out.stdout.strip().splitlines()[-1].split('","')]
-    return {"name": TASK, "status": cols[-1] if cols else "", "next_run": cols[1] if len(cols) > 2 else ""}
+    exe = _task_exe()
+    return {"name": TASK, "status": cols[-1] if cols else "", "next_run": cols[1] if len(cols) > 2 else "",
+            "exe": exe, "ours": exe.lower() == str(BRIDGE).lower()}
+
+
+@functools.lru_cache(maxsize=1)
+def _task_exe():
+    """The bridge.exe the logon task starts. It can belong to another copy of the app (source folder, older install).
+    Asked once per run (PowerShell takes a second; schtasks garbles non-ASCII paths); api.surround_task clears it."""
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", "[Console]::OutputEncoding=[Text.Encoding]::UTF8; "
+                              f"(Get-ScheduledTask -TaskName '{TASK}').Actions[0].Execute"], capture_output=True,
+                             encoding="utf-8", timeout=20, creationflags=NOWIN).stdout
+    except Exception: return ""
+    return out.strip().lstrip("\ufeff").strip('"')
+
+
+def task_command():
+    """PowerShell arguments (run elevated by api.py) that point the logon task at this copy's bridge."""
+    exe = str(BRIDGE).replace("'", "''")
+    return (f"-NoProfile -Command \"Set-ScheduledTask -TaskName '{TASK}' -Action (New-ScheduledTaskAction -Execute '{exe}') "
+            f"-ErrorAction Stop | Out-Null\"")
 
 
 def _routed_apps(cable_guid):
@@ -152,7 +173,7 @@ def status():
 def bridge(on):
     if on:
         if _bridge_running(): return True
-        if _task():
+        if (_task() or {}).get("ours"):
             subprocess.run(["schtasks", "/run", "/tn", TASK], capture_output=True, timeout=10, creationflags=NOWIN)
         else:
             cable = _endpoint(detect.RENDER, "CABLE Input")

@@ -384,6 +384,19 @@ class Api:
             self._event("warn", f"7.1 bridge: {ex}", "surround")
             return {"ok": False, "error": str(ex)}
 
+    def surround_task(self):
+        """Point the 7.1 logon task at this copy of the app and restart the bridge from here (one UAC prompt)."""
+        import surround
+        try:
+            code = _run_elevated("powershell.exe", surround.task_command())
+            if code is None: return {"ok": False, "error": "Cancelled at the Windows admin prompt, nothing changed"}
+            if code: return {"ok": False, "error": f"Could not change the logon task (exit {code})"}
+            surround._task_exe.cache_clear()
+            if surround._bridge_running(): surround.bridge(False); surround.bridge(True)
+            self._event("info", "7.1 bridge: the logon task now starts this copy of the app", "surround")
+            return {"ok": True}
+        except Exception as ex: return {"ok": False, "error": str(ex)}
+
     def surround_test(self):
         import surround
         try: self._busy()
