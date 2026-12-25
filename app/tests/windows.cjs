@@ -17,12 +17,12 @@ const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `$env:TAURI_SI
 const quit = () => until(() => { spawnSync(EXE, ["--quit"]); return !spawnSync("powershell", ["-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*quannh26.vang*').Count"], { encoding: "utf8" }).stdout.match(/[1-9]/); }, 30000);
 /** Plays a tone on `dev` and returns what arrives at the headphones' far end (dB per channel). */
 async function arrives(dev, channel, hz, db = -30) {
-  const p = spawn(LISTEN, ["play", dev, channel, hz, db, 6].map(String)); await sleep(2500);
+  const p = spawn(LISTEN, ["play", dev, channel, hz, db, 7].map(String)); await sleep(2500);
   const v = levels(listen("record", "Hi-Fi", 2)); p.kill(); await sleep(300); return v;
 }
 
 (async () => {
-  let page, browser, t0;
+  let page, browser, t0, flat;
   const attach = async (file = "localhost/") => {
     browser = await until(() => chromium.connectOverCDP("http://127.0.0.1:9333"), 30000);
     return until(() => browser.contexts().flatMap(c => c.pages()).find(p => p.url().endsWith(file)), 15000);
@@ -37,7 +37,7 @@ async function arrives(dev, channel, hz, db = -30) {
   await part("First run", async () => {
     await page.waitForSelector("#fList button", { timeout: 15000 }); await shot("10-first");
     check("finds the headphones", (await page.textContent("#fList")).includes("Test Headphones"), await page.textContent("#fList"));
-    await arrives(HP, 0, 100); const flat = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  before:", JSON.stringify(flat));
+    await arrives(HP, 0, 100); flat = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  before:", JSON.stringify(flat));
     t0 = Date.now(); await page.click("#use"); await sleep(1500); await shot("11-setting-up");
     const ok = await until(() => page.isVisible("#hear"), 180000);
     check("setup ends with 'Hear the difference'", ok, ((Date.now() - t0) / 1000).toFixed(1) + " s " + (ok ? "" : await page.textContent("#app")));
@@ -73,7 +73,7 @@ async function arrives(dev, channel, hz, db = -30) {
     check("7.1 is ready", sur, ((Date.now() - t0) / 1000).toFixed(1) + " s");
     const devs = JSON.parse(listen("devices")); console.log("  devices:", devs.map(d => `${d.name} [${d.kind}] ${d.channels} ch default ${d.default} attached ${d.attached}`).join("; "));
     check("headphones are still the default", devs.find(d => d.guid === HP)?.default);
-    const cable = devs.find(d => d.kind === "Cable" || d.kind === "cable")?.guid;
+    const cable = devs.find(d => d.name.startsWith("CABLE Input"))?.guid;
     if (cable && sur) {
       await sleep(3500);
       const p = spawn(LISTEN, ["play", cable, "4", "1000", "-20", "5"], { stdio: ["ignore", "inherit", "inherit"] }); await sleep(1500);         // rear left
@@ -144,6 +144,7 @@ async function arrives(dev, channel, hz, db = -30) {
     if (page) {
       await sleep(500); await shot("21-panel-ask"); spawnSync("powershell", ["-Command", `Add-Type -A System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${path.join(OUT, "22-desktop.png")}')`]);
       await page.click("#yes"); check("one click turns modes on", await until(() => read(CFG + "Vang/vang.txt").includes("# music"), 20000)); await sleep(800); await shot("23-panel");
+      await sleep(2500); const now = await arrives(HP, 0, 100); check("and they are heard", Math.abs(now[0] - flat[0][0]) > .5, now[0] + " against " + flat[0][0]);
     }
     const task = spawnSync("powershell", ["-Command", "$i = Get-ScheduledTaskInfo 'Vang device helper'; \"$($i.LastTaskResult) $(((Get-Date) - $i.LastRunTime).TotalSeconds -lt 60)\""], { encoding: "utf8" }).stdout.trim();
     check("through the approved task, without a prompt", task === "0 True", task);

@@ -261,7 +261,8 @@ impl Worker {
         }
         // stays on while 7.1 is off: an app still sent to the cable then plays in plain stereo instead of nothing
         match (&cable, ready) {
-            (Some(c), true) => if self.bridge.is_none() { self.bridge = Some(Bridge::start(c.guid.clone(), settings::log)) },
+            // the helper looks whether the sound engine loads for one device: nothing else may keep it loaded meanwhile
+            (Some(c), true) if self.busy.is_none() => if self.bridge.is_none() { self.bridge = Some(Bridge::start(c.guid.clone(), settings::log)) },
             _ => self.bridge = None,
         }
         if let (Some(c), true) = (&cable, ready && (self.set.surround || self.shell.window_open())) {

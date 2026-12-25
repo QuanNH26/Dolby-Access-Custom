@@ -35,13 +35,14 @@ fn record(name: &str, seconds: f32) -> windows::core::Result<Vec<f32>> {
         let cap: IAudioCaptureClient = c.GetService()?;
         c.Start()?;
         let (mut sum, mut n, t) = (vec![0f64; ch], 0usize, std::time::Instant::now());
-        while t.elapsed().as_secs_f32() < seconds {
+        while t.elapsed().as_secs_f32() < seconds + 0.5 {
             std::thread::sleep(std::time::Duration::from_millis(20));
             while cap.GetNextPacketSize()? > 0 {
                 let (mut p, mut k, mut fl) = (std::ptr::null_mut(), 0, 0);
                 cap.GetBuffer(&mut p, &mut k, &mut fl, None, None)?;
-                if fl & 2 == 0 { for (i, v) in std::slice::from_raw_parts(p as *const f32, k as usize * ch).iter().enumerate() { sum[i % ch] += (*v as f64).powi(2) } }
-                n += k as usize;
+                let new = t.elapsed().as_secs_f32() > 0.5;      // a virtual cable first gives out what was left in it
+                if new && fl & 2 == 0 { for (i, v) in std::slice::from_raw_parts(p as *const f32, k as usize * ch).iter().enumerate() { sum[i % ch] += (*v as f64).powi(2) } }
+                if new { n += k as usize }
                 cap.ReleaseBuffer(k)?;
             }
         }

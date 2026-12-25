@@ -164,7 +164,11 @@ pub fn attach_device(r: &mut Progress, guid: &str) -> Res {
 
 /// Whether Windows loads the sound engine when this device plays. None: cannot tell, for example because it is not connected.
 fn engine_loads(guid: &str) -> Option<bool> {
-    let _awake = vang_core::bridge::silence(guid).ok()?;
+    let t = Instant::now();
+    // devices come back a moment after Windows Audio does
+    let _awake = loop {
+        match vang_core::bridge::silence(guid) { Ok(s) => break s, Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => return None }
+    };
     let t = Instant::now();
     loop {
         let list = quiet(system("tasklist.exe"), &["/m", "EqualizerAPO.dll", "/fo", "csv", "/nh"]).ok()?;
