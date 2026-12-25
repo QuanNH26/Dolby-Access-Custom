@@ -144,6 +144,23 @@ pub fn attach(guid: &str) -> Res<bool> {
     Ok(changed)
 }
 
+/// Drivers from before Windows 8.1 only take effects in the LFX and GFX slots and ignore the newer ones without a word. The device's
+/// own values stay remembered, so `detach` works the same for both.
+pub fn use_slots(guid: &str, old: bool) -> Res {
+    let ep = Endpoint::find(guid)?;
+    let (fx, now) = (ep.write("FxProperties")?, ep.read("FxProperties").ok_or("no effects key")?);
+    let (a, b) = if old { (LFX, GFX) } else if ep.combined || ep.cable { (SFX, MFX) } else { (SFX, EFX) };
+    for s in ALL { if s != a && s != b { let _ = fx.delete_value(slot(s)); } }
+    for (s, v) in [(a, PRE), (b, POST)] {
+        fx.set_value(slot(s), &v).map_err(say("Could not change the playback device"))?;
+        let mode = format!("{MODE},{s}");
+        if s >= SFX && now.get_raw_value(&mode).is_err() { fx.set_value(mode, &vec![DEFAULT_MODE]).map_err(say("Could not change the playback device"))? }
+    }
+    Ok(())
+}
+
+pub fn uses_old_slots(guid: &str) -> bool { Endpoint::find(guid).ok().and_then(|e| e.read("FxProperties")).is_some_and(|k| text(&k, &slot(GFX)).is_some_and(|v| is_eapo(&v))) }
+
 /// Gives the device its own effects back. Returns false when there was nothing to change.
 pub fn detach(guid: &str) -> Res<bool> {
     let mine = ours()?;

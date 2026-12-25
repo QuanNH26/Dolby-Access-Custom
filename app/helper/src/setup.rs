@@ -67,6 +67,7 @@ pub fn setup(r: &mut Progress, device: Option<&str>) -> Res {
     }
     r.step(95, "Checking");
     if !devices::engine_registered() { return Err("Windows did not accept the sound engine. Restart the PC and try again.".into()) }
+    if let Some(g) = device { verify(r, g) }
     if let Some(g) = device { if !attach::is_attached(g) { return Err("Windows did not keep the change to this device. Try again.".into()) } }
     let _ = mine.set_value("HelperVersion", &HELPER_VERSION);
     Ok(())
@@ -157,8 +158,31 @@ fn register_task() -> windows::core::Result<()> {
 pub fn attach_device(r: &mut Progress, guid: &str) -> Res {
     r.step(20, "Connecting your headphones");
     if !paths::eapo_installed() { return Err("The sound engine is missing. Use Check and repair in Settings.".into()) }
-    if attach::attach(guid)? { with_audio_stopped(|| Ok(()))? }
+    if attach::attach(guid)? { with_audio_stopped(|| Ok(()))?; verify(r, guid) }
     Ok(())
+}
+
+/// Whether Windows loads the sound engine when this device plays. None: cannot tell, for example because it is not connected.
+fn engine_loads(guid: &str) -> Option<bool> {
+    let _awake = vang_core::bridge::silence(guid).ok()?;
+    let t = Instant::now();
+    loop {
+        let list = quiet(system("tasklist.exe"), &["/m", "EqualizerAPO.dll", "/fo", "csv", "/nh"]).ok()?;
+        if list.to_lowercase().contains("audiodg.exe") { return Some(true) }
+        if t.elapsed() > Duration::from_millis(2500) { return Some(false) }
+        std::thread::sleep(Duration::from_millis(300));
+    }
+}
+
+/// Looks whether the sound modes really take hold, and tries the other effect slots when they do not.
+fn verify(r: &mut Progress, guid: &str) {
+    if engine_loads(guid) != Some(false) { return }
+    let old = !attach::uses_old_slots(guid);
+    let mut switch = |old| with_audio_stopped(|| attach::use_slots(guid, old)).unwrap_or_else(|e| r.note(&e));
+    switch(old);
+    if engine_loads(guid) != Some(false) { r.note(if old { "This device's driver takes effects the older way" } else { "This device's driver takes effects the newer way" }); return }
+    switch(!old);
+    r.note("Windows did not load the sound engine for this device");
 }
 
 pub fn detach_device(r: &mut Progress, guid: &str) -> Res {

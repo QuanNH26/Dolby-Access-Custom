@@ -9,7 +9,8 @@ const part = async (name, f) => { console.log("\n== " + name); try { await f(); 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const read = f => { try { return fs.readFileSync(f, "utf8"); } catch { return ""; } };
 const until = async (f, ms = 20000) => { const e = Date.now() + ms; for (;;) { try { const v = await f(); if (v) return v; } catch {} if (Date.now() > e) return null; await sleep(250); } };
-const listen = (...a) => { const r = spawnSync(LISTEN, a.map(String), { encoding: "utf8" }); if (r.status !== 0) throw new Error(`listen ${a.join(" ")}: ${r.stdout} ${r.stderr}`.replace(/\s+/g, " ")); return r.stdout.trim(); };
+const listen = (...a) => { try { return hear(...a); } catch (e) { console.log("  (again:", e.message + ")"); spawnSync("powershell", ["-Command", "Start-Sleep 2"]); return hear(...a); } };
+const hear = (...a) => { const r = spawnSync(LISTEN, a.map(String), { encoding: "utf8" }); if (r.status !== 0) throw new Error(`listen ${a.join(" ")}: ${r.stdout} ${r.stderr}`.replace(/\s+/g, " ")); return r.stdout.trim(); };
 const levels = t => t.split(" ").map(Number);
 const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `$env:TAURI_SIGNING_PRIVATE_KEY = $null; tauri signer sign -f '${TEST_KEY}' -p '' '${f}'`], { stdio: ["ignore", "ignore", "pipe"] });
 /** Closes the app and waits for its page processes too, or the next start would not listen on the debugging port. */

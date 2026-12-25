@@ -248,6 +248,27 @@ pub fn play_test(guid: &str, channel: usize, freq: f32, level: f32, seconds: f32
     }
 }
 
+/// Keeps a device awake with silence, so Windows loads its effects. Stops when dropped.
+pub struct Silence(IAudioClient);
+impl Drop for Silence { fn drop(&mut self) { unsafe { let _ = self.0.Stop(); } } }
+
+pub fn silence(guid: &str) -> Result<Silence> {
+    if is_call_device(guid) { return Err(fail("call device")) }
+    unsafe {
+        let client = open(&com::enumerator()?, guid)?;
+        let pf = client.GetMixFormat()?;
+        let init = client.Initialize(AUDCLNT_SHAREMODE_SHARED, 0, 20_000_000, 0, pf, None);
+        CoTaskMemFree(Some(pf as *const c_void));
+        init?;
+        let render: IAudioRenderClient = client.GetService()?;
+        let n = client.GetBufferSize()?;
+        render.GetBuffer(n)?;
+        render.ReleaseBuffer(n, AUDCLNT_BUFFERFLAGS_SILENT.0 as u32)?;
+        client.Start()?;
+        Ok(Silence(client))
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
