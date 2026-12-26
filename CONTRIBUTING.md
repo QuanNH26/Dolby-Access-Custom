@@ -41,5 +41,12 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 2. Commit, then `git tag v<version>` and `git push --tags`.
 3. GitHub Actions builds and signs the Setup and publishes it with `latest.json`. Installed copies find it within a few hours.
 
-Updates are signed with a key that only the maintainer has. Its public half is in `app/src-tauri/tauri.conf.json`; the private half is the repository secret
-`TAURI_SIGNING_PRIVATE_KEY`. **Keep a backup of it outside GitHub**: without it, installed copies cannot be updated any more.
+Updates are signed with a key that only the maintainer has. To make it, once, on your own PC:
+
+```powershell
+tauri signer generate -w "$env:USERPROFILE\.vang\updater.key"
+```
+
+Put the text of `updater.key.pub` into `app/src-tauri/tauri.conf.json` (`pubkey`) and the text of `updater.key` into the repository secret
+`TAURI_SIGNING_PRIVATE_KEY`. The release build expects a key without a password. Never commit or send the private half, and **keep a backup of it outside
+GitHub**: without it, installed copies cannot be updated any more. Copies built with another `pubkey` do not accept the update and need the new Setup once.

@@ -44,7 +44,9 @@ jobs:
         shell: pwsh
         env:
           SIGNING_KEY: ${{ inputs.signed && secrets.TAURI_SIGNING_PRIVATE_KEY || '' }}
-        run: ./app/build.ps1
+        run: |
+          if ('${{ inputs.signed }}' -eq 'true' -and -not $env:SIGNING_KEY) { throw 'The secret TAURI_SIGNING_PRIVATE_KEY is missing, see CONTRIBUTING.md' }
+          ./app/build.ps1
 
       - name: Tests of the app
         working-directory: app
