@@ -41,6 +41,22 @@ $env:VELLOTONE_TEST_PORT = '9333'
 Set-Location "$app\src-tauri"; tauri build --bundles nsis --config "$t\test.json"; if ($LASTEXITCODE) { throw 'test build failed' }; Set-Location $app
 Copy-Item (Get-Item "$app\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1) "$t\setup.exe"
 
+$sig = Get-Content (Get-Item "$app\target\release\bundle\nsis\*-setup.exe.sig" | Sort-Object LastWriteTime | Select-Object -Last 1) -Raw
+Check 'the signature belongs to its key' (& "$app\same-key.ps1" $sig (Get-Content "$t\test.key.pub" -Raw))
+Check 'and not to another one' (-not (& "$app\same-key.ps1" $sig (Get-Content "$app\src-tauri\tauri.conf.json" -Raw | ConvertFrom-Json).plugins.updater.pubkey))
+
+Say 'Making the update key'
+# a stand-in for GitHub's command line writes down what it is given
+$fake = "$t\fake"; New-Item -ItemType Directory -Force "$fake\a home" | Out-Null
+'using System; using System.IO; class G { static int Main(string[] a) { var d = AppDomain.CurrentDomain.BaseDirectory; File.AppendAllText(d + "calls.txt", string.Join(" ", a) + "\n"); if (a[1] == "set") File.WriteAllText(d + "secret.txt", Console.In.ReadToEnd()); return 0; } }' | Set-Content "$fake\gh.cs"
+& "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo "/out:$fake\gh.exe" "$fake\gh.cs"
+$was = $env:USERPROFILE, $env:PATH; $env:USERPROFILE = "$fake\a home"; $env:PATH = "$fake;$env:PATH"
+foreach ($n in 1, 2) { powershell -NoProfile -ExecutionPolicy Bypass -File "$root\tools\make-update-key.ps1"; Check "run $n ends well" ($LASTEXITCODE -eq 0) }
+$env:USERPROFILE, $env:PATH = $was
+$made = Get-Content "$fake\a home\.vellotone\updater.key" -Raw
+Check 'GitHub gets the private half' ($made -and (Get-Content "$fake\secret.txt" -Raw).Trim() -eq $made.Trim()) ((Get-Content "$fake\calls.txt") -join ' | ')
+Check 'the public half lies next to the script' (Test-Path "$root\tools\updater.key.pub")
+
 Say 'Headphones to test with'
 Set-Service Audiosrv -StartupType Automatic; Start-Service AudioEndpointBuilder; Start-Service Audiosrv
 curl.exe -fsSL --retry 4 -o $t\hifi.zip https://download.vb-audio.com/Download_CABLE/HiFiCableAsioBridgeSetup_v1007.zip; Expand-Archive $t\hifi.zip $t\hifi -Force

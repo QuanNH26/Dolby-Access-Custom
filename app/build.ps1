@@ -28,6 +28,10 @@ Set-Location "$app\src-tauri"
 Run { tauri build --bundles nsis }
 $out = Join-Path $root 'dist'; New-Item -ItemType Directory -Force $out | Out-Null
 $s = Get-Item "$app\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
+if ($env:SIGNING_KEY) {
+  $pub = (Get-Content "$app\src-tauri\tauri.conf.json" -Raw | ConvertFrom-Json).plugins.updater.pubkey
+  if (-not (& "$app\same-key.ps1" (Get-Content "$s.sig" -Raw) $pub)) { throw 'The signing key does not belong to pubkey in tauri.conf.json: installed copies would refuse this update' }
+}
 Copy-Item $s "$out\Vellotone-Setup-$ver.exe" -Force
 Copy-Item "$s.sig" "$out\Vellotone-Setup-$ver.exe.sig" -Force
 Get-Item "$out\*" | Format-Table Name, Length
