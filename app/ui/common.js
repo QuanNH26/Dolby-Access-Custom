@@ -5,7 +5,8 @@ const act = (what, args = {}) => invoke("act", { what, ...args }).catch(e => con
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 const NAMES = { music: "Music", movie: "Movie", game: "Game", voice: "Voice" };
-const TONES = ["Detailed", "Balanced", "Warm", "Off"];
+const TONES = { music: ["Detailed", "Balanced", "Warm", "Off"], movie: ["Balanced"], game: ["Footsteps", "Original"], voice: ["Clear", "Original"] };
+const titleOf = (profile, tone) => NAMES[profile] + (profile === "movie" || tone === "Off" || tone === "Original" ? "" : ", " + tone);
 const ICONS = {
   music: "M9 18V6l11-2v12M9 18a3 3 0 1 1-3-3 3 3 0 0 1 3 3zM20 16a3 3 0 1 1-3-3 3 3 0 0 1 3 3z",
   movie: "M4 5h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zM8 5v14M16 5v14M3 12h5M16 12h5",
@@ -37,10 +38,12 @@ const F = [25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10
 const XS = [0, ...F.map(f => Math.log(f / 20) / Math.log(1000) * 1000), 1000];
 let CURVES = {};
 const ready = invoke("curves").then(l => { for (const c of l) CURVES[c.profile + "/" + c.tone] = c.db; });
-const curveOf = (profile, tone) => (profile === "music" ? CURVES["music/" + tone] : profile === "movie" ? CURVES["movie/Balanced"] : null) || ZERO;
+const curveOf = (profile, tone) => CURVES[profile + "/" + tone] || CURVES[profile + "/" + TONES[profile]?.[0]] || ZERO;
 
+// deep cuts are drawn less deep, so that they stay in the picture
+const depth = d => d > -3 ? d : -3 - 2.2 * (1 - Math.exp((d + 3) / 2.2));
 function path(v, k) {
-  const y = [v[0], ...v, v[v.length - 1]].map(d => 90 - d * k * 24);
+  const y = [v[0], ...v, v[v.length - 1]].map(d => 90 - depth(d) * k * 24);
   let d = "M0 " + y[0].toFixed(1);
   for (let i = 0; i < XS.length - 1; i++) {
     const a = Math.max(0, i - 1), b = Math.min(XS.length - 1, i + 2);

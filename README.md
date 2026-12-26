@@ -43,8 +43,10 @@ for each pair and keeps working from the system tray. Up to version 1.1 it was c
 | **Music** · Detailed | Close to the original, a little softer on top |
 | **Music** · Off | Original tone with steadier loudness |
 | **Movie** | Steadier loudness between quiet and loud scenes |
-| **Game** | Stereo stays as it is; made for use with 7.1 surround |
-| **Voice** | Voices stay as they are; only loud peaks are caught |
+| **Game** · Footsteps | Steps and small details come forward, explosions step back |
+| **Game** · Original | Stereo stays as it is; for use with 7.1 surround |
+| **Voice** · Clear | Clearer speech with less rumble, boom and hiss |
+| **Voice** · Original | Voices stay as they are; only loud peaks are caught |
 
 <p align="center">
   <img src="docs/images/devices.png" width="49%" alt="The Devices page">

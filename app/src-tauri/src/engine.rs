@@ -12,7 +12,7 @@ use vellotone_core::bridge::Bridge;
 use vellotone_core::devices::{self, Device, Kind};
 use vellotone_core::elevate::{self, Failure};
 use vellotone_core::render::{self, Surround, Target};
-use vellotone_core::{com, modes, notify, paths, route};
+use vellotone_core::{com, notify, paths, route};
 use windows::Win32::Media::Audio::IMMDeviceEnumerator;
 
 pub enum Msg {
@@ -202,7 +202,7 @@ impl Worker {
     fn choice(&self, guid: &str) -> DeviceChoice {
         self.set.devices.get(guid).cloned().unwrap_or_else(|| {
             let (profile, tone) = settings::earlier_mode().unwrap_or(("music".into(), "Warm".into()));
-            DeviceChoice { name: self.devices.iter().find(|d| d.guid == guid).map(|d| d.name.clone()).unwrap_or_default(), on: false, profile, tone }
+            DeviceChoice { name: self.devices.iter().find(|d| d.guid == guid).map(|d| d.name.clone()).unwrap_or_default(), profile, tone, ..Default::default() }
         })
     }
     fn change(&mut self, guid: &str, f: impl FnOnce(&mut DeviceChoice)) {
@@ -249,7 +249,7 @@ impl Worker {
         let targets: Vec<(String, DeviceChoice)> = if self.set.on && !self.compare {
             self.set.devices.iter().filter(|(g, d)| d.on && Some(*g) != paused.as_ref()).map(|(g, d)| (g.clone(), d.clone())).collect()
         } else { vec![] };
-        let list: Vec<Target> = targets.iter().map(|(guid, d)| Target { guid, profile: &d.profile, tone: &d.tone }).collect();
+        let list: Vec<Target> = targets.iter().map(|(guid, d)| Target { guid, profile: &d.profile, tone: d.tone() }).collect();
         let (h44, h48, gain_db) = paths::hrir();
         let s = cable.as_ref().filter(|_| ready && self.set.surround).map(|c| Surround { cable: &c.guid, hrir44: &h44, hrir48: &h48, gain_db });
         let text = render::config(&list, s.as_ref(), cable.as_ref().filter(|_| ready).map(|c| c.guid.as_str()), &paths::vst().display().to_string());
@@ -279,7 +279,7 @@ impl Worker {
 
     fn view(&self, d: &Device) -> DeviceView {
         let c = self.choice(&d.guid);
-        DeviceView { guid: d.guid.clone(), name: d.name.clone(), kind: format!("{:?}", d.kind).to_lowercase(), connected: d.connected, default: d.default, on: c.on, profile: c.profile, tone: c.tone,
+        DeviceView { guid: d.guid.clone(), name: d.name.clone(), kind: format!("{:?}", d.kind).to_lowercase(), connected: d.connected, default: d.default, on: c.on, tone: c.tone().into(), profile: c.profile,
             maker_fx: d.maker_fx.clone() }
     }
 
@@ -289,7 +289,7 @@ impl Worker {
         // headphones Vellotone knows but Windows has not seen in this session
         for (g, c) in &self.set.devices {
             if c.on && !devices.iter().any(|d| &d.guid == g) {
-                devices.push(DeviceView { guid: g.clone(), name: c.name.clone(), kind: "headphones".into(), on: true, profile: c.profile.clone(), tone: c.tone.clone(), ..Default::default() });
+                devices.push(DeviceView { guid: g.clone(), name: c.name.clone(), kind: "headphones".into(), on: true, profile: c.profile.clone(), tone: c.tone().into(), ..Default::default() });
             }
         }
         let st = State {
@@ -381,9 +381,7 @@ impl Worker {
             }
             Msg::SetMode { profile, tone } => if let Some(g) = self.default_guid() {
                 self.compare = false;
-                let m = modes::find(&profile, tone.as_deref().unwrap_or(""));
-                let tone = tone.unwrap_or_else(|| if profile == "music" { self.choice(&g).tone } else { String::new() });
-                self.change(&g, |c| { c.profile = m.profile.into(); if m.profile == "music" { c.tone = modes::find("music", &tone).tone.into() } });
+                self.change(&g, |c| c.pick(&profile, tone.as_deref()));
                 if !self.choice(&g).on || !self.set.on { self.apply(); self.publish(); return self.handle(Msg::SetOn(true)) }
             },
             Msg::Compare(c) => self.compare = c,

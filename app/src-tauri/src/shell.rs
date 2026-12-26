@@ -52,7 +52,8 @@ fn tray_state(app: &AppHandle, s: &State) {
 }
 
 pub fn title(profile: &str, tone: &str) -> String {
-    match profile { "movie" => "Movie".into(), "game" => "Game".into(), "voice" => "Voice".into(), _ if tone == "Off" => "Music".into(), _ => format!("Music, {tone}") }
+    let name = match profile { "movie" => return "Movie".into(), "game" => "Game", "voice" => "Voice", _ => "Music" };
+    if matches!(tone, "Off" | "Original") { name.into() } else { format!("{name}, {tone}") }
 }
 
 struct TrayMenu(CheckMenuItem<Wry>);

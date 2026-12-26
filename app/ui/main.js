@@ -1,6 +1,8 @@
 const SUB = {
   music: { Warm: "Fuller bass and softer treble.", Balanced: "A gentle bass lift and relaxed treble.", Detailed: "Close to the original, a little softer on top.", Off: "Original tone with steadier loudness." },
-  movie: "Steadier loudness between quiet and loud scenes.", game: "Leaves stereo as it is. Turn on 7.1 surround for positional sound.", voice: "Leaves voices as they are and only catches loud peaks.",
+  movie: { Balanced: "Steadier loudness between quiet and loud scenes." },
+  game: { Footsteps: "Steps and small details come forward, explosions step back.", Original: "Stereo stays as it is. Use it with 7.1 surround for direction only." },
+  voice: { Clear: "Clearer speech with less rumble, boom and hiss.", Original: "Voices stay as they are, only loud peaks are caught." },
 };
 const db = v => { const r = Math.round(v * 10) / 10; return r === 0 ? "0 dB" : (r > 0 ? "+" : "\u2212") + Math.abs(r).toFixed(1) + " dB"; };
 const avg = (v, a, b) => { const c = v.slice(a, b); return c.reduce((x, y) => x + y, 0) / c.length; };
@@ -14,7 +16,6 @@ const win = window.__TAURI__.window.getCurrentWindow();
 $("wmin").onclick = () => win.minimize(); $("wmax").onclick = () => win.toggleMaximize(); $("wclose").onclick = () => win.close();
 for (const [id, label] of [["sound", "Sound"], ["devices", "Devices"], ["settings", "Settings"]]) $("tabs").append(el("button", { "data-id": id, onclick: () => go(id) }, label));
 for (const id of Object.keys(NAMES)) $("modes").append(el("button", { class: "pick", "data-id": id, onclick: () => act("mode", { id }) }, icon(id, 22), NAMES[id]));
-for (const t of TONES) $("tones").querySelector(".seg").append(el("button", { "data-id": t, onclick: () => act("mode", { id: "music", tone: t }) }, t));
 for (const [id, label] of [["system", "Automatic"], ["dark", "Dark"], ["light", "Light"]]) $("themes").append(el("button", { "data-id": id, onclick: () => act("setting", { id: "theme", value: id }) }, label));
 $("dev").prepend(icon("headphones", 18));
 $("dev").onclick = () => go("devices");
@@ -52,15 +53,17 @@ function strip() {
 }
 
 function sound() {
-  const live = s.on && !s.compare && !s.paused, music = s.profile === "music", no = !s.device;
-  $("title").textContent = no ? "No headphones" : !s.on ? "Sound modes off" : music && s.tone !== "Off" ? "Music, " + s.tone : NAMES[s.profile];
+  const live = s.on && !s.compare && !s.paused, no = !s.device;
+  $("title").textContent = no ? "No headphones" : !s.on ? "Sound modes off" : titleOf(s.profile, s.tone);
   $("sub").textContent = no ? "Connect your headphones and Vellotone picks them up." : !s.on ? "You hear " + s.device.name + " as it is." : s.compare ? "You are hearing the original sound."
-    : s.paused ? "Paused for now. You hear Windows Spatial sound." : music ? SUB.music[s.tone] : SUB[s.profile];
+    : s.paused ? "Paused for now. You hear Windows Spatial sound." : SUB[s.profile][s.tone];
   $("compare").hidden = !s.on || !!s.paused; $("compare").textContent = s.compare ? "Back to " + NAMES[s.profile] : "Hear original"; $("compare").setAttribute("aria-pressed", s.compare);
   $("onText").textContent = s.on ? "On" : "Off"; $("on").setAttribute("aria-checked", s.on); $("on").disabled = no || !!s.busy;
   for (const b of $("modes").children) { b.setAttribute("aria-pressed", s.on && s.profile === b.dataset.id); b.disabled = no; }
-  for (const b of $("tones").querySelectorAll("button")) b.setAttribute("aria-pressed", s.tone === b.dataset.id);
-  $("tones").hidden = !music; $("toneNote").hidden = music; $("toneNote").textContent = s.profile === "movie" ? "Movie uses one tone, Balanced." : NAMES[s.profile] + " keeps the original tone.";
+  const seg = $("tones").querySelector(".seg"), choice = TONES[s.profile];
+  if (seg.dataset.of !== s.profile) { seg.dataset.of = s.profile; seg.replaceChildren(...choice.map(t => el("button", { "data-id": t, onclick: () => act("mode", { id: s.profile, tone: t }) }, t))); }
+  for (const b of seg.children) b.setAttribute("aria-pressed", s.tone === b.dataset.id);
+  $("tones").hidden = choice.length < 2; $("toneNote").hidden = choice.length > 1; $("toneNote").textContent = NAMES[s.profile] + " uses one tone, " + choice[0] + ".";
   curve.show(live ? curveOf(s.profile, s.tone) : ZERO, live);
   $("curve").setAttribute("aria-label", "Tone curve of " + $("title").textContent);
   // 7.1
@@ -81,7 +84,7 @@ function devices() {
   if (list.dataset.sig === sig) return;
   const keep = document.activeElement?.dataset?.dev; list.dataset.sig = sig;
   list.replaceChildren(...s.devices.map(d => {
-    const mem = d.profile === "music" ? "Music, " + d.tone : NAMES[d.profile], wait = s.busy?.guid === d.guid;
+    const mem = titleOf(d.profile, d.tone), wait = s.busy?.guid === d.guid;
     const note = wait ? "Setting up. Sound may pause for a moment." : d.on ? "Remembers " + mem
       : d.kind !== "headphones" ? (d.makerFx ? "Shapes its own sound (" + d.makerFx + "). That is replaced while sound modes are on." : "Sound modes are made for headphones, but you can try them here.") : "Sound modes are off for these headphones.";
     return el("div", { class: "dev" + (d.connected ? "" : " off") }, icon(d.kind, 28),

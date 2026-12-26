@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use vellotone_core::paths;
+use vellotone_core::{modes, paths};
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -10,11 +10,27 @@ pub struct DeviceChoice {
     pub name: String,
     pub on: bool,
     pub profile: String,
-    /// The tone Music uses; the other profiles have one each.
+    /// The tone Music uses.
     pub tone: String,
+    /// The tones the other profiles use, when they are not the first one.
+    pub tones: BTreeMap<String, String>,
 }
 impl Default for DeviceChoice {
-    fn default() -> Self { Self { name: String::new(), on: false, profile: "music".into(), tone: "Warm".into() } }
+    fn default() -> Self { Self { name: String::new(), on: false, profile: "music".into(), tone: "Warm".into(), tones: BTreeMap::new() } }
+}
+impl DeviceChoice {
+    /// The tone a profile has on this device.
+    pub fn tone_of(&self, profile: &str) -> &'static str {
+        let t = if profile == "music" { Some(&self.tone) } else { self.tones.get(profile) };
+        modes::find(profile, t.map(String::as_str).unwrap_or("")).tone
+    }
+    pub fn tone(&self) -> &'static str { self.tone_of(&self.profile) }
+    /// Switches to a profile, and to one of its tones if given; every profile keeps the tone it had.
+    pub fn pick(&mut self, profile: &str, tone: Option<&str>) {
+        let m = modes::find(profile, tone.unwrap_or(self.tone_of(profile)));
+        self.profile = m.profile.into();
+        if m.profile == "music" { self.tone = m.tone.into() } else { self.tones.insert(m.profile.into(), m.tone.into()); }
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -78,8 +94,8 @@ fn earlier(text: &str) -> Option<(&'static str, &'static str)> {
         "dolby-music-detailed" => ("music", "Detailed"),
         "dolby-music-off" => ("music", "Off"),
         i if i.starts_with("movie") || i == "dolby-movie-balanced" => ("movie", "Balanced"),
-        "dolby-game-performance" => ("game", "Original"),
-        "dolby-voice-default" => ("voice", "Original"),
+        "dolby-game-performance" => ("game", "Footsteps"),
+        "dolby-voice-default" => ("voice", "Clear"),
         i if i.starts_with("music-warm") => ("music", "Warm"),
         _ => return None,
     })
@@ -111,6 +127,20 @@ mod tests {
         assert!(s.adopt("b", "Studio Pro", &["b".into()]));
         assert_eq!(s.devices["b"].tone, "Balanced");
         assert!(!s.devices.contains_key("a"));
+    }
+
+    #[test]
+    fn every_profile_keeps_its_own_tone() {
+        let mut d = DeviceChoice { tone: "Balanced".into(), ..Default::default() };
+        d.pick("game", None);
+        assert_eq!((d.profile.as_str(), d.tone()), ("game", "Footsteps"));
+        d.pick("game", Some("Original"));
+        d.pick("voice", None);
+        assert_eq!(d.tone(), "Clear");
+        d.pick("music", None);
+        assert_eq!(d.tone(), "Balanced");
+        d.pick("game", None);
+        assert_eq!(d.tone(), "Original");
     }
 
     #[test]

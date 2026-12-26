@@ -1,5 +1,5 @@
-//! The sound modes that ship with the app. Each body is a list of Equalizer APO lines measured and matched in `modes/`; the
-//! library there keeps older attempts too, the app only offers the closest match for each profile and tone.
+//! The sound modes that ship with the app. Each body is a list of Equalizer APO lines from `modes/`: most are measured and matched there, Game's
+//! Footsteps and Voice's Clear are Vellotone's own. The library keeps older attempts too, the app only offers one mode for each profile and tone.
 
 use serde::Serialize;
 
@@ -21,7 +21,9 @@ pub static MODES: &[Mode] = &[
     mode!("music", "Detailed", "dolby-music-detailed"),
     mode!("music", "Off", "dolby-music-off"),
     mode!("movie", "Balanced", "movie-dolby2"),
+    mode!("game", "Footsteps", "game-footsteps"),
     mode!("game", "Original", "dolby-game-performance"),
+    mode!("voice", "Clear", "voice-clear"),
     mode!("voice", "Original", "dolby-voice-default"),
 ];
 
@@ -36,7 +38,7 @@ pub fn find(profile: &str, tone: &str) -> &'static Mode {
 pub struct Info {
     pub profile: &'static str,
     pub tone: &'static str,
-    /// (frequency in Hz, gain in dB) as measured
+    /// (frequency in Hz, gain in dB)
     pub curve: Vec<(f32, f32)>,
 }
 
@@ -74,9 +76,20 @@ mod tests {
         }
     }
 
+    /// Someone who picks a profile has to hear a difference, unless the tone says that it leaves the sound alone.
+    #[test]
+    fn only_original_and_off_are_flat() {
+        for m in MODES {
+            let db: Vec<f32> = m.curve().iter().map(|p| p.1).collect();
+            let range = db.iter().cloned().fold(f32::MIN, f32::max) - db.iter().cloned().fold(f32::MAX, f32::min);
+            assert_eq!(range < 2.0, matches!(m.tone, "Original" | "Off"), "{} {} spans {range} dB", m.profile, m.tone);
+        }
+    }
+
     #[test]
     fn unknown_names_fall_back() {
         assert_eq!(find("movie", "Warm").tone, "Balanced");
         assert_eq!(find("nope", "nope").profile, "music");
+        assert_eq!((find("game", "").tone, find("voice", "Warm").tone), ("Footsteps", "Clear"));
     }
 }

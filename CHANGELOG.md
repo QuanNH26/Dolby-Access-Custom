@@ -13,6 +13,7 @@ Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Taur
 - New headphones: a small question when they connect, one click and no permission prompt. Headphones that were paired again keep their settings, and a
   connection that a driver or Windows update removed is put back.
 - *Hear original* compares with one click.
+- Game has a new tone, *Footsteps*, and Voice has *Clear*. Both are Vellotone's own tuning; *Original* keeps the sound as it was.
 - 7.1 surround works on every PC (it needed files that were not in the download) and apps for it are picked inside the app.
 - Uninstalling undoes everything: device effects, Equalizer APO settings, tasks, and the parts Vellotone installed.
 

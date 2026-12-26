@@ -8,7 +8,7 @@ const base = { version: "2.0.0", onboarded: true, on: true, compare: false, paus
   surround: { on: false, ready: true, apps: [], note: "" }, settings: { start: true, ask: true, auto: true, theme: "dark" } };
 const cur = JSON.parse(fs.readFileSync(path.join(__dirname, "curves.json"), "utf8"));
 const shots = {
-  sound: {}, light: { settings: { ...base.settings, theme: "light" } }, off: { on: false }, compare: { compare: true }, movie: { profile: "movie", surround: { on: true, ready: true, note: "", apps: [{ exe: "C:\\x\\chrome.exe", name: "Chrome", surround: true }, { exe: "C:\\x\\vlc.exe", name: "VLC", surround: false }] } },
+  sound: {}, light: { settings: { ...base.settings, theme: "light" } }, off: { on: false }, compare: { compare: true }, game: { profile: "game", tone: "Footsteps" }, gameOriginal: { profile: "game", tone: "Original" }, voice: { profile: "voice", tone: "Clear" }, movie: { profile: "movie", tone: "Balanced", surround: { on: true, ready: true, note: "", apps: [{ exe: "C:\\x\\chrome.exe", name: "Chrome", surround: true }, { exe: "C:\\x\\vlc.exe", name: "VLC", surround: false }] } },
   ask: { ask: dev("d", "Sony WH-1000XM5") }, busy: { busy: { text: "Installing the sound engine", percent: 20, guid: "a" } }, paused: { paused: "Windows Spatial sound is on for these headphones, so sound modes are paused." }, none: { device: null, on: false },
   devices: { _page: "devices" }, devicesLight: { _page: "devices", settings: { ...base.settings, theme: "light" } }, settings: { _page: "settings" }, first: { onboarded: false, on: false }, firstNone: { onboarded: false, on: false, device: null, devices: [] }, hear: { onboarded: false, on: false, _then: { onboarded: true } },
 };

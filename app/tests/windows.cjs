@@ -66,6 +66,21 @@ async function arrives(dev, channel, hz, db = -30) {
     check("on again keeps the tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music Balanced"), 3000));
   });
 
+  await part("Game and Voice", async () => {
+    const heard = async () => { await sleep(900); return [(await arrives(HP, 0, 80))[0], (await arrives(HP, 0, 3000))[0]]; };
+    const pick = async (id, tone) => { await page.click(`#modes [data-id=${id}]`); await page.click(`#tones [data-id=${tone}]`); return until(() => read(CFG + "Vellotone/vellotone.txt").includes(`# ${id} ${tone}`), 3000); };
+    for (const [id, tone, bass, treble] of [["game", "Footsteps", -3.5, 3.4], ["voice", "Clear", -4, 4.2]]) {
+      await page.click(`#modes [data-id=${id}]`);
+      check(`${id} starts with ${tone}`, await until(() => read(CFG + "Vellotone/vellotone.txt").includes(`# ${id} ${tone}`), 3000));
+      const on = await heard(); await shot("14-" + id);
+      check(`${id} Original can be picked`, await pick(id, "Original"));
+      const flat = await heard(), low = on[0] - flat[0], high = on[1] - flat[1];
+      check(`${id} ${tone} is heard`, Math.abs(low - bass) < 1 && Math.abs(high - treble) < 1, `80 Hz ${low.toFixed(1)} dB (${bass} meant), 3 kHz ${high.toFixed(1)} dB (${treble} meant)`);
+    }
+    await page.click("#modes [data-id=game]"); check("game keeps its own tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# game Original"), 3000));
+    await page.click("#modes [data-id=music]"); check("music keeps its own tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music Balanced"), 3000));
+  });
+
   await part("7.1", async () => {
     await page.click("#sur"); await sleep(500); await shot("15-surround-question");
     t0 = Date.now(); await page.click("#note .pri");
