@@ -50,7 +50,7 @@
   },
   "plugins": {
     "updater": {
-      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyMjZDRjM2M0IwRTk0NzkKUldSNWxBNDdOczhtSXBKZ09ORE5JYlRGMjY4Vis1ZVM4K3AveW9RWVFDMjFMeFc4cDFjMEZJT2sK",
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDlFNzFGODlGMDZCNDIyQjAKUldTd0lyUUduL2h4bnJNdnVaV0Q3aml0Qjd3cCszejBlL0VGNTBSSTZPazBsVHcyTmRJTDZLYnkK",
       "endpoints": [
         "https://github.com/QuanNH26/Vellotone/releases/latest/download/latest.json"
       ],

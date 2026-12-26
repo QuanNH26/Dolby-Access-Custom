@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-26
 
 Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Tauri.
 
@@ -61,6 +61,7 @@ Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Taur
 - Realtek processing-mode IDs and idle Windows WM LFX/GFX were reported as vendor layers.
 - The pinned taskbar icon showed the Python logo.
 
-[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/QuanNH26/Vellotone/compare/v1.1.0...v2.0.0
 [1.1.0]: https://github.com/QuanNH26/Vellotone/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/QuanNH26/Vellotone/releases/tag/v1.0.0
