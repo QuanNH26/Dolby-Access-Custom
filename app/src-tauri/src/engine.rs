@@ -8,11 +8,11 @@ use std::path::PathBuf;
 use std::sync::mpsc::{channel, Receiver, RecvTimeoutError, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-use vang_core::bridge::Bridge;
-use vang_core::devices::{self, Device, Kind};
-use vang_core::elevate::{self, Failure};
-use vang_core::render::{self, Surround, Target};
-use vang_core::{com, modes, notify, paths, route};
+use vellotone_core::bridge::Bridge;
+use vellotone_core::devices::{self, Device, Kind};
+use vellotone_core::elevate::{self, Failure};
+use vellotone_core::render::{self, Surround, Target};
+use vellotone_core::{com, modes, notify, paths, route};
 use windows::Win32::Media::Audio::IMMDeviceEnumerator;
 
 pub enum Msg {
@@ -137,12 +137,12 @@ struct Worker {
 }
 
 /// The helper next to the app, not the copy in Program Files: it can bring a newer version along.
-fn helper() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("vang-helper.exe")).unwrap_or_else(|_| paths::helper_exe()) }
+fn helper() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("vellotone-helper.exe")).unwrap_or_else(|_| paths::helper_exe()) }
 
 impl Worker {
     fn begin(&mut self) {
         let v = env!("CARGO_PKG_VERSION");
-        settings::log(&format!("Vang {v} started"));
+        settings::log(&format!("Vellotone {v} started"));
         if self.set.last_version != v {
             if !self.set.last_version.is_empty() { self.shell.toast(&format!("Updated to {v}. Your settings are unchanged.")) }
             self.set.last_version = v.into();
@@ -283,7 +283,7 @@ impl Worker {
     fn publish(&mut self) {
         let cur = self.current().map(|d| self.view(d));
         let mut devices: Vec<DeviceView> = self.devices.iter().filter(|d| d.kind != Kind::Cable && (d.connected || self.set.devices.contains_key(&d.guid))).map(|d| self.view(d)).collect();
-        // headphones Vang knows but Windows has not seen in this session
+        // headphones Vellotone knows but Windows has not seen in this session
         for (g, c) in &self.set.devices {
             if c.on && !devices.iter().any(|d| &d.guid == g) {
                 devices.push(DeviceView { guid: g.clone(), name: c.name.clone(), kind: "headphones".into(), on: true, profile: c.profile.clone(), tone: c.tone.clone(), ..Default::default() });
@@ -319,7 +319,7 @@ impl Worker {
         let tx = self.tx.clone();
         std::thread::spawn(move || {
             com::init();
-            let step = |r: &vang_core::protocol::Report| { let _ = tx.send(Msg::JobStep { text: r.step.clone(), percent: r.percent }); };
+            let step = |r: &vellotone_core::protocol::Report| { let _ = tx.send(Msg::JobStep { text: r.step.clone(), percent: r.percent }); };
             let ask = |args: &[&str]| elevate::prompt(&helper(), args, elevate::ticket(), step);
             let quiet = |a: &str| {
                 let _ = tx.send(Msg::JobStep { text: "Setting up. Sound may pause for a moment.".into(), percent: 30 });
@@ -431,7 +431,7 @@ impl Worker {
             Msg::Quit(done) => {
                 for a in self.apps.iter().filter(|a| a.surround) { route::send(a, None); }
                 self.bridge = None;
-                settings::log("Vang closed");
+                settings::log("Vellotone closed");
                 let _ = done.send(());
                 return true;
             }

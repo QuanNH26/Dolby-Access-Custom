@@ -2,11 +2,11 @@
 
 <img src="app/src-tauri/icons/icon.png" width="96" alt="">
 
-# Vang
+# Vellotone
 
 **Sound modes for any headphones on Windows.**
 
-[![Release](https://img.shields.io/github/v/release/QuanNH26/Dolby-Access-Custom?label=download&color=E58BC2)](https://github.com/QuanNH26/Dolby-Access-Custom/releases/latest)
+[![Release](https://img.shields.io/github/v/release/QuanNH26/Vellotone?label=download&color=E58BC2)](https://github.com/QuanNH26/Vellotone/releases/latest)
 ![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -14,14 +14,14 @@
 
 </div>
 
-Vang was called *Dolby Access Custom* up to version 1.1.
+Vellotone was called *Dolby Access Custom* up to version 1.1.
 
 ## What it does
 
 - **Music, Movie, Game and Voice.** Music comes in four tones: Detailed, Balanced, Warm and Off. The modes are fitted to real measurements and also keep
   loudness steady.
-- **Follows your headphones.** Connect other headphones and Vang asks once whether to use sound modes there. Each pair remembers its own mode.
-- **One effect at a time.** Vang replaces the maker's own effect while it is on, and pauses itself when Windows Spatial sound is on.
+- **Follows your headphones.** Connect other headphones and Vellotone asks once whether to use sound modes there. Each pair remembers its own mode.
+- **One effect at a time.** Vellotone replaces the maker's own effect while it is on, and pauses itself when Windows Spatial sound is on.
 - **7.1 surround** for films and games, for the apps you pick.
 - **Updates itself** with one button. Every update is checked against the project's signature.
 
@@ -32,8 +32,8 @@ Vang was called *Dolby Access Custom* up to version 1.1.
 
 ## Install
 
-1. Download **`Vang-Setup-<version>.exe`** from the [latest release](https://github.com/QuanNH26/Dolby-Access-Custom/releases/latest) and run it.
-2. Press **Install**. Vang opens and finds your headphones.
+1. Download **`Vellotone-Setup-<version>.exe`** from the [latest release](https://github.com/QuanNH26/Vellotone/releases/latest) and run it.
+2. Press **Install**. Vellotone opens and finds your headphones.
 3. Press **Use these headphones** and allow the change when Windows asks. That is all.
 
 Windows 10 (1809 or later) or 11, 64-bit. To remove it, use *Windows Settings › Apps*: your devices get their own sound back.
@@ -41,13 +41,13 @@ Windows 10 (1809 or later) or 11, 64-bit. To remove it, use *Windows Settings �
 ## How it works
 
 ```
- apps ──► Windows audio ──► Equalizer APO on your headphones ◄── config\Vang\vang.txt, written by Vang
- apps you pick for 7.1 ──► virtual 7.1 sound card ──► headphone surround ──► Vang plays it on your headphones
+ apps ──► Windows audio ──► Equalizer APO on your headphones ◄── config\Vellotone\vellotone.txt, written by Vellotone
+ apps you pick for 7.1 ──► virtual 7.1 sound card ──► headphone surround ──► Vellotone plays it on your headphones
 ```
 
-- Vang writes the mode for each of your devices into one Equalizer APO file, so changing modes takes effect at once and keeps working when Vang is closed.
+- Vellotone writes the mode for each of your devices into one Equalizer APO file, so changing modes takes effect at once and keeps working when Vellotone is closed.
 - Only a small helper runs as administrator, and only while it sets up a device. Everything it does is undone when you uninstall.
-- Vang never opens a microphone. 7.1 sound is read from the playback side of the virtual sound card.
+- Vellotone never opens a microphone. 7.1 sound is read from the playback side of the virtual sound card.
 
 ## Questions
 

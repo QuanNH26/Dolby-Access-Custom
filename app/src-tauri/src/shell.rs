@@ -9,7 +9,7 @@ use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition, RunEvent, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent, Wry};
-use vang_core::{com, modes};
+use vellotone_core::{com, modes};
 use winreg::enums::{HKEY_CURRENT_USER, KEY_SET_VALUE};
 use winreg::RegKey;
 
@@ -42,12 +42,12 @@ fn light() -> bool {
 }
 
 fn tray_state(app: &AppHandle, s: &State) {
-    let Some(tray) = app.tray_by_id("vang") else { return };
+    let Some(tray) = app.tray_by_id("vellotone") else { return };
     let playing = s.on && s.paused.is_empty() && !s.compare;
     let icon: &[u8] = if playing { include_bytes!("../icons/tray-on.png") } else if light() { include_bytes!("../icons/tray-off-light.png") } else { include_bytes!("../icons/tray-off-dark.png") };
     let _ = tray.set_icon(Image::from_bytes(icon).ok());
     let name = title(&s.profile, &s.tone);
-    let _ = tray.set_tooltip(Some(if playing { format!("Vang: {name}") } else if s.paused.is_empty() { "Vang: off".into() } else { "Vang: paused".into() }));
+    let _ = tray.set_tooltip(Some(if playing { format!("Vellotone: {name}") } else if s.paused.is_empty() { "Vellotone: off".into() } else { "Vellotone: paused".into() }));
     if let Some(m) = app.try_state::<TrayMenu>() { let _ = m.0.set_checked(s.on); }
 }
 
@@ -60,7 +60,7 @@ struct TrayMenu(CheckMenuItem<Wry>);
 /// Starts with Windows, straight into the tray.
 pub fn autostart(on: bool) {
     let Ok(k) = RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(r"Software\Microsoft\Windows\CurrentVersion\Run", KEY_SET_VALUE) else { return };
-    if on { if let Ok(p) = std::env::current_exe() { let _ = k.set_value("Vang", &format!("\"{}\" --hidden", p.display())); } } else { let _ = k.delete_value("Vang"); }
+    if on { if let Ok(p) = std::env::current_exe() { let _ = k.set_value("Vellotone", &format!("\"{}\" --hidden", p.display())); } } else { let _ = k.delete_value("Vellotone"); }
 }
 
 fn background(app: &AppHandle) -> tauri::window::Color {
@@ -71,7 +71,7 @@ fn background(app: &AppHandle) -> tauri::window::Color {
 
 /// Only in the copy that tests/windows.ps1 builds: lets the test work the pages. The app people get is built without it.
 fn testable<'a>(b: WebviewWindowBuilder<'a, Wry, AppHandle>) -> WebviewWindowBuilder<'a, Wry, AppHandle> {
-    match option_env!("VANG_TEST_PORT") { Some(p) if !p.is_empty() => b.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={p}")), _ => b }
+    match option_env!("VELLOTONE_TEST_PORT") { Some(p) if !p.is_empty() => b.additional_browser_args(&format!("--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection --remote-debugging-port={p}")), _ => b }
 }
 
 /// Opens the main window, or brings it to the front.
@@ -88,7 +88,7 @@ pub fn open(app: &AppHandle) {
         // all of the window has to fit, also on a small screen with large text
         let fit = app.primary_monitor().ok().flatten().map(|m| (m.work_area().size.width as f64 / m.scale_factor() - 24.0, m.work_area().size.height as f64 / m.scale_factor() - 24.0)).unwrap_or(MAIN);
         let (w, h) = (MAIN.0.min(fit.0), MAIN.1.min(fit.1));
-        let r = testable(WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into())).title("Vang").inner_size(w, h).min_inner_size(w.min(760.0), h.min(600.0))
+        let r = testable(WebviewWindowBuilder::new(&app, "main", WebviewUrl::App("index.html".into())).title("Vellotone").inner_size(w, h).min_inner_size(w.min(760.0), h.min(600.0))
             .decorations(false).shadow(true).center().visible(false).background_color(background(&app))).build();
         app.state::<Engine>().send(Msg::Refresh);
         match r {
@@ -109,7 +109,7 @@ fn show_panel(app: &AppHandle, at: Option<PhysicalPosition<f64>>, focus: bool) {
     let w: WebviewWindow = match app.get_webview_window("panel") {
         Some(w) => w,
         None => {
-            let b = testable(WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("panel.html".into())).title("Vang").inner_size(PANEL.0, PANEL.1).decorations(false).shadow(true).resizable(false)
+            let b = testable(WebviewWindowBuilder::new(app, "panel", WebviewUrl::App("panel.html".into())).title("Vellotone").inner_size(PANEL.0, PANEL.1).decorations(false).shadow(true).resizable(false)
                 .skip_taskbar(true).always_on_top(true).visible(false).focused(focus).background_color(background(app))).build();
             match b { Ok(w) => w, Err(e) => { settings::log(&format!("Could not open the panel: {e}")); return } }
         }
@@ -173,7 +173,7 @@ fn curves() -> Vec<Curve> {
 fn act(app: AppHandle, e: tauri::State<Engine>, what: String, id: Option<String>, on: Option<bool>, tone: Option<String>, value: Option<serde_json::Value>) -> Result<(), String> {
     let id = id.unwrap_or_default();
     let on = on.unwrap_or(false);
-    let device = |id: &str| if vang_core::render::is_guid(id) { Ok(id.to_string()) } else { Err("unknown device".to_string()) };
+    let device = |id: &str| if vellotone_core::render::is_guid(id) { Ok(id.to_string()) } else { Err("unknown device".to_string()) };
     e.send(match what.as_str() {
         "on" => Msg::SetOn(on),
         "mode" => Msg::SetMode { profile: id, tone },
@@ -189,7 +189,7 @@ fn act(app: AppHandle, e: tauri::State<Engine>, what: String, id: Option<String>
         }
         "repair" => Msg::Repair,
         "open" => { open(&app); if let Some(p) = app.get_webview_window("panel") { let _ = p.hide(); } return Ok(()) }
-        "log" => { let _ = std::process::Command::new("notepad.exe").arg(vang_core::paths::data().join("activity.log")).spawn(); return Ok(()) }
+        "log" => { let _ = std::process::Command::new("notepad.exe").arg(vellotone_core::paths::data().join("activity.log")).spawn(); return Ok(()) }
         "sound-settings" => { let _ = std::process::Command::new("explorer.exe").arg("ms-settings:sound").spawn(); return Ok(()) }
         "update" => { update::click(app); return Ok(()) }
         _ => return Err(format!("unknown action {what}")),
@@ -208,15 +208,15 @@ fn details(e: tauri::State<Engine>) -> String {
     let s = e.state();
     let win: String = RegKey::predef(winreg::enums::HKEY_LOCAL_MACHINE).open_subkey(r"SOFTWARE\Microsoft\Windows NT\CurrentVersion").and_then(|k| k.get_value("CurrentBuild")).unwrap_or_default();
     com::init();
-    let list = com::enumerator().map(|en| vang_core::devices::scan(&en)).unwrap_or_default();
-    let mut t = format!("Vang {}\nWindows build {win}\nSound engine installed: {}\nSound engine configured: {}\nMode: {} (on: {}, paused: {})\n7.1: on {}, ready {}\n", s.version,
-        vang_core::paths::eapo_installed(), vang_core::paths::configured(), title(&s.profile, &s.tone), s.on, !s.paused.is_empty(), s.surround.on, s.surround.ready);
+    let list = com::enumerator().map(|en| vellotone_core::devices::scan(&en)).unwrap_or_default();
+    let mut t = format!("Vellotone {}\nWindows build {win}\nSound engine installed: {}\nSound engine configured: {}\nMode: {} (on: {}, paused: {})\n7.1: on {}, ready {}\n", s.version,
+        vellotone_core::paths::eapo_installed(), vellotone_core::paths::configured(), title(&s.profile, &s.tone), s.on, !s.paused.is_empty(), s.surround.on, s.surround.ready);
     for d in list { t += &format!("- {} [{:?}] connected {}, default {}, {} channels, attached {}, maker's effects: {}\n", d.name, d.kind, d.connected, d.default, d.channels, d.attached, if d.maker_fx.is_empty() { "none" } else { &d.maker_fx }) }
     t
 }
 
 pub fn run() {
-    // Vang --quit: used by the installer before it replaces files and by the uninstaller
+    // Vellotone --quit: used by the installer before it replaces files and by the uninstaller
     let quit_only = std::env::args().any(|a| a == "--quit");
     let hidden = std::env::args().any(|a| a == "--hidden");
     let app = tauri::Builder::default()
@@ -232,9 +232,9 @@ pub fn run() {
             app.manage(Engine::start(Link(h.clone())));
 
             let toggle = CheckMenuItem::with_id(app, "toggle", "Sound modes", true, false, None::<&str>)?;
-            let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "open", "Open Vang", true, None::<&str>)?, &toggle, &PredefinedMenuItem::separator(app)?, &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?])?;
+            let menu = Menu::with_items(app, &[&MenuItem::with_id(app, "open", "Open Vellotone", true, None::<&str>)?, &toggle, &PredefinedMenuItem::separator(app)?, &MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?])?;
             app.manage(TrayMenu(toggle));
-            TrayIconBuilder::with_id("vang").icon(Image::from_bytes(include_bytes!("../icons/tray-off-dark.png"))?).tooltip("Vang").menu(&menu).show_menu_on_left_click(false)
+            TrayIconBuilder::with_id("vellotone").icon(Image::from_bytes(include_bytes!("../icons/tray-off-dark.png"))?).tooltip("Vellotone").menu(&menu).show_menu_on_left_click(false)
                 .on_menu_event(|app, e| match e.id().as_ref() {
                     "open" => open(app),
                     "toggle" => { let e = app.state::<Engine>(); let on = e.state().on; e.send(Msg::SetOn(!on)) }
@@ -268,7 +268,7 @@ pub fn run() {
             }
         })
         .build(tauri::generate_context!())
-        .expect("Vang could not start");
+        .expect("Vellotone could not start");
     app.run(|_, e| if let RunEvent::ExitRequested { code: None, api, .. } = e { api.prevent_exit() });   // closing the window leaves the tray running
 }
 

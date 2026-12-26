@@ -4094,7 +4094,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "vang"
+name = "vellotone"
 version = "2.0.0"
 dependencies = [
  "reqwest",
@@ -4105,13 +4105,13 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-single-instance",
  "tauri-plugin-updater",
- "vang-core",
+ "vellotone-core",
  "windows",
  "winreg",
 ]
 
 [[package]]
-name = "vang-core"
+name = "vellotone-core"
 version = "2.0.0"
 dependencies = [
  "serde",
@@ -4122,13 +4122,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "vang-helper"
+name = "vellotone-helper"
 version = "2.0.0"
 dependencies = [
  "embed-resource",
  "serde_json",
  "sha2 0.10.9",
- "vang-core",
+ "vellotone-core",
  "windows",
  "winreg",
 ]

@@ -1,7 +1,7 @@
 // Second half of windows.ps1: works the app's own window like a person and compares what the headphones receive.
 const { chromium } = require("playwright-core"), { spawn, spawnSync, execFileSync } = require("child_process"), fs = require("fs"), http = require("http"), path = require("path");
 const { HP, LISTEN, OUT, NEXT_SETUP, TEST_KEY, T, LOCALAPPDATA, APPDATA } = process.env;
-const EXE = path.join(LOCALAPPDATA, "Vang/vang.exe"), CFG = "C:/Program Files/EqualizerAPO/config/";
+const EXE = path.join(LOCALAPPDATA, "Vellotone/vellotone.exe"), CFG = "C:/Program Files/EqualizerAPO/config/";
 let bad = 0;
 const check = (what, ok, detail = "") => { if (!ok) bad++; console.log(ok ? "  ok   " : "  FAIL ", what, detail); };
 /** One failing part does not hide the others. */
@@ -14,7 +14,7 @@ const hear = (...a) => { const r = spawnSync(LISTEN, a.map(String), { encoding: 
 const levels = t => t.split(" ").map(Number);
 const sign = f => execFileSync("pwsh", ["-NoProfile", "-Command", `$env:TAURI_SIGNING_PRIVATE_KEY = $null; tauri signer sign -f '${TEST_KEY}' -p '' '${f}'`], { stdio: ["ignore", "ignore", "pipe"] });
 /** Closes the app and waits for its page processes too, or the next start would not listen on the debugging port. */
-const quit = () => until(() => { spawnSync(EXE, ["--quit"]); return !spawnSync("powershell", ["-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*quannh26.vang*').Count"], { encoding: "utf8" }).stdout.match(/[1-9]/); }, 30000);
+const quit = () => until(() => { spawnSync(EXE, ["--quit"]); return !spawnSync("powershell", ["-Command", "(Get-CimInstance Win32_Process -Filter \"Name='msedgewebview2.exe'\" | Where-Object CommandLine -like '*quannh26.vellotone*').Count"], { encoding: "utf8" }).stdout.match(/[1-9]/); }, 30000);
 /** Plays a tone on `dev` and returns what arrives at the headphones' far end (dB per channel). */
 async function arrives(dev, channel, hz, db = -30) {
   const p = spawn(LISTEN, ["play", dev, channel, hz, db, 7].map(String)); await sleep(2500);
@@ -41,11 +41,11 @@ async function arrives(dev, channel, hz, db = -30) {
     t0 = Date.now(); await page.click("#use"); await sleep(1500); await shot("11-setting-up");
     const ok = await until(() => page.isVisible("#hear"), 180000);
     check("setup ends with 'Hear the difference'", ok, ((Date.now() - t0) / 1000).toFixed(1) + " s " + (ok ? "" : await page.textContent("#app")));
-    if (!ok) { console.log(read("C:/Program Files/Vang/helper.json"), read(path.join(APPDATA, "Vang/activity.log"))); process.exit(1); }
+    if (!ok) { console.log(read("C:/Program Files/Vellotone/helper.json"), read(path.join(APPDATA, "Vellotone/activity.log"))); process.exit(1); }
     await sleep(900); await shot("12-hear");
-    console.log("  helper:", JSON.parse(read("C:/Program Files/Vang/helper.json")).log.join(" | "));
-    check("the engine reads our file", read(CFG + "config.txt").includes("Include: Vang\\vang.txt"));
-    check("mode is written", read(CFG + "Vang/vang.txt").includes("# music Warm"));
+    console.log("  helper:", JSON.parse(read("C:/Program Files/Vellotone/helper.json")).log.join(" | "));
+    check("the engine reads our file", read(CFG + "config.txt").includes("Include: Vellotone\\vellotone.txt"));
+    check("mode is written", read(CFG + "Vellotone/vellotone.txt").includes("# music Warm"));
     await sleep(1500);
     const warm = [await arrives(HP, 0, 100), await arrives(HP, 0, 8000)]; console.log("  warm:  ", JSON.stringify(warm));
     const tilt = w => w[0][0] - w[1][0], d = tilt(warm) - tilt(flat);
@@ -59,11 +59,11 @@ async function arrives(dev, channel, hz, db = -30) {
 
   await part("Modes", async () => {
     t0 = Date.now(); await page.click("#modes [data-id=movie]");
-    check("mode changes at once", await until(() => read(CFG + "Vang/vang.txt").includes("# movie"), 3000), Date.now() - t0 + " ms");
+    check("mode changes at once", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# movie"), 3000), Date.now() - t0 + " ms");
     await sleep(700); await shot("14-movie"); await page.click("#modes [data-id=music]"); await page.click("#tones [data-id=Balanced]");
-    check("tone changes", await until(() => read(CFG + "Vang/vang.txt").includes("# music Balanced"), 3000));
-    await page.click("#on"); check("off is off", await until(() => !read(CFG + "Vang/vang.txt").includes("If:"), 3000)); await page.click("#on");
-    check("on again keeps the tone", await until(() => read(CFG + "Vang/vang.txt").includes("# music Balanced"), 3000));
+    check("tone changes", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music Balanced"), 3000));
+    await page.click("#on"); check("off is off", await until(() => !read(CFG + "Vellotone/vellotone.txt").includes("If:"), 3000)); await page.click("#on");
+    check("on again keeps the tone", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music Balanced"), 3000));
   });
 
   await part("7.1", async () => {
@@ -108,7 +108,7 @@ async function arrives(dev, channel, hz, db = -30) {
     await page.click("#tabs [data-id=settings]"); await sleep(400); await page.click("#themes [data-id=light]"); await sleep(300); await shot("19-settings-light");
     await page.click("#repair"); await sleep(700); console.log("  repair says:", await page.textContent("#toast"));
     check("repair finds nothing wrong", (await page.textContent("#toast")).includes("set up correctly"));
-    const run = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "Vang"], { encoding: "utf8" }).stdout;
+    const run = () => spawnSync("reg", ["query", "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\Run", "/v", "Vellotone"], { encoding: "utf8" }).stdout;
     check("starts with Windows", run().includes("--hidden")); await page.click("[data-set=start]"); await sleep(500); check("unless told not to", !run().includes("--hidden")); await page.click("[data-set=start]");
   });
 
@@ -127,29 +127,29 @@ async function arrives(dev, channel, hz, db = -30) {
     const ready = await until(async () => (await page.textContent("#pill")).includes("Restart to update"), 60000);
     check("the right one downloads by itself", ready); await shot("19c-update-ready");
     if (ready) {
-      const before = fs.statSync(EXE).ctimeMs, pid = () => spawnSync("tasklist", ["/fi", "imagename eq vang.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).stdout.split('","')[1]; const old = pid();
+      const before = fs.statSync(EXE).ctimeMs, pid = () => spawnSync("tasklist", ["/fi", "imagename eq vellotone.exe", "/fo", "csv", "/nh"], { encoding: "utf8" }).stdout.split('","')[1]; const old = pid();
       await page.click("#pill"); await browser.close().catch(() => {});
       const again = await until(() => { const p = pid(); return p && p !== old && fs.statSync(EXE).ctimeMs !== before; }, 60000);
       check("it installs and opens again", again, `${old} -> ${pid()}`); await sleep(4000);
-      check("settings survive", JSON.parse(read(path.join(APPDATA, "Vang/settings.json"))).devices[HP]?.tone === "Balanced");
+      check("settings survive", JSON.parse(read(path.join(APPDATA, "Vellotone/settings.json"))).devices[HP]?.tone === "Balanced");
     }
     srv.close();
   });
 
   await part("New headphones", async () => {
     await quit();
-    const f = path.join(APPDATA, "Vang/settings.json"), set = JSON.parse(read(f)); set.devices = {}; fs.writeFileSync(f, JSON.stringify(set));
-    spawnSync("C:/Program Files/Vang/vang-helper.exe", ["detach", HP, "123"]);      // as if Vang had never seen them
+    const f = path.join(APPDATA, "Vellotone/settings.json"), set = JSON.parse(read(f)); set.devices = {}; fs.writeFileSync(f, JSON.stringify(set));
+    spawnSync("C:/Program Files/Vellotone/vellotone-helper.exe", ["detach", HP, "123"]);      // as if Vellotone had never seen them
     check("detaching works", !JSON.parse(listen("devices")).find(d => d.guid === HP).attached);
     spawn(EXE, ["--hidden"], { detached: true, stdio: "ignore" }).unref();
     page = await attach("panel.html");
     check("the small panel asks by itself", page && await until(() => page.isVisible("#q"), 10000));
     if (page) {
       await sleep(500); await shot("21-panel-ask"); spawnSync("powershell", ["-Command", `Add-Type -A System.Windows.Forms,System.Drawing; $b=[Windows.Forms.SystemInformation]::VirtualScreen; $i=New-Object Drawing.Bitmap $b.Width,$b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen(0,0,0,0,$i.Size); $i.Save('${path.join(OUT, "22-desktop.png")}')`]);
-      await page.click("#yes"); check("one click turns modes on", await until(() => read(CFG + "Vang/vang.txt").includes("# music"), 20000)); await sleep(800); await shot("23-panel");
+      await page.click("#yes"); check("one click turns modes on", await until(() => read(CFG + "Vellotone/vellotone.txt").includes("# music"), 20000)); await sleep(800); await shot("23-panel");
       await sleep(2500); const now = await arrives(HP, 0, 100); check("and they are heard", Math.abs(now[0] - flat[0][0]) > .5, now[0] + " against " + flat[0][0]);
     }
-    const task = spawnSync("powershell", ["-Command", "$i = Get-ScheduledTaskInfo 'Vang device helper'; \"$($i.LastTaskResult) $(((Get-Date) - $i.LastRunTime).TotalSeconds -lt 60)\""], { encoding: "utf8" }).stdout.trim();
+    const task = spawnSync("powershell", ["-Command", "$i = Get-ScheduledTaskInfo 'Vellotone device helper'; \"$($i.LastTaskResult) $(((Get-Date) - $i.LastRunTime).TotalSeconds -lt 60)\""], { encoding: "utf8" }).stdout.trim();
     check("through the approved task, without a prompt", task === "0 True", task);
   });
 

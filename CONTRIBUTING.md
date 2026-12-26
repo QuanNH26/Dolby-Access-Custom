@@ -7,7 +7,7 @@ Thanks for helping. For a bug report, *Settings › Advanced › Copy technical 
 ```powershell
 # once: Rust (https://rustup.rs), Node.js and the Tauri command line
 npm install -g @tauri-apps/cli@2.13.1
-powershell -ExecutionPolicy Bypass -File app\build.ps1      # -> dist\Vang-Setup-<version>.exe
+powershell -ExecutionPolicy Bypass -File app\build.ps1      # -> dist\Vellotone-Setup-<version>.exe
 ```
 
 The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them with a stand-in for the app and saves pictures of every state.
@@ -19,7 +19,7 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 | `app/ui/` | the window (`index.html`, `main.js`) and the tray panel (`panel.html`, `panel.js`); plain HTML, CSS and JavaScript |
 | `app/src-tauri/` | the app: `engine.rs` (what happens when), `shell.rs` (windows, tray, commands), `update.rs`, `settings.rs`, `installer/` |
 | `app/core/` | sound: mode library, Equalizer APO configuration, devices, 7.1 playback, per-app output. No UI |
-| `app/helper/` | `vang-helper.exe`, the only part that runs as administrator |
+| `app/helper/` | `vellotone-helper.exe`, the only part that runs as administrator |
 | `app/sound/` | plug-ins and impulse responses that ship with the app |
 | `app/tests/` | `ui.cjs` (pictures of the pages), `windows.ps1` (installs and uses the app on a clean Windows machine) |
 | `modes/` | one folder per sound mode: `mode.json` + `mode.txt` (Equalizer APO filters). `app/core/src/modes.rs` lists the ones the app offers |
@@ -31,8 +31,8 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 - **Never open a Bluetooth Hands-Free endpoint**: that switches the headset to call quality and silences music. `devices.rs` leaves them out by name,
   from the registry, without opening anything.
 - **Never open a recording device.** Security tools report it as microphone use.
-- Everything that needs administrator rights goes through `vang-helper.exe`, checks its input, and is undone by its `cleanup`.
-- One sound effect per device. Vang replaces the maker's effect while it is on and pauses itself for Windows Spatial sound.
+- Everything that needs administrator rights goes through `vellotone-helper.exe`, checks its input, and is undone by its `cleanup`.
+- One sound effect per device. Vellotone replaces the maker's effect while it is on and pauses itself for Windows Spatial sound.
 - The app's text is in English, short and about what people hear, not about how it works inside.
 
 ## Releasing
@@ -44,7 +44,7 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 Updates are signed with a key that only the maintainer has. To make it, once, on your own PC:
 
 ```powershell
-tauri signer generate -w "$env:USERPROFILE\.vang\updater.key"
+tauri signer generate -w "$env:USERPROFILE\.vellotone\updater.key"
 ```
 
 Put the text of `updater.key.pub` into `app/src-tauri/tauri.conf.json` (`pubkey`) and the text of `updater.key` into the repository secret

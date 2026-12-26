@@ -1,12 +1,12 @@
 [package]
-name = "vang-helper"
+name = "vellotone-helper"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
-description = "Vang device helper"
+description = "Vellotone device helper"
 
 [dependencies]
-vang-core = { path = "../core" }
+vellotone-core = { path = "../core" }
 serde_json.workspace = true
 
 [target.'cfg(windows)'.dependencies]

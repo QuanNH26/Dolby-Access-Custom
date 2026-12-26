@@ -30,9 +30,9 @@ BEGIN
     BLOCK "040904b0"
     BEGIN
       VALUE "CompanyName", "Quân (QuanNH26)"
-      VALUE "FileDescription", "Vang device helper"
-      VALUE "ProductName", "Vang"
-      VALUE "OriginalFilename", "vang-helper.exe"
+      VALUE "FileDescription", "Vellotone device helper"
+      VALUE "ProductName", "Vellotone"
+      VALUE "OriginalFilename", "vellotone-helper.exe"
       VALUE "FileVersion", "{v}"
       VALUE "ProductVersion", "{v}"
     END

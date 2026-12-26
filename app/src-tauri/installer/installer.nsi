@@ -222,7 +222,7 @@ VIAddVersionKey "ProductVersion" "${VERSION}"
 !define MUI_LANGDLL_REGISTRY_KEY "${MANUPRODUCTKEY}"
 !define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
 
-; ---- Vang: one screen. Install button, folder behind "Options", progress in the same place, then the app opens.
+; ---- Vellotone: one screen. Install button, folder behind "Options", progress in the same place, then the app opens.
 ; (The rest of this file is Tauri's own template, tauri-bundler 2.11.1; compare with it when Tauri is updated.)
 !define BG 16161A
 !define FG F3F3F6
@@ -320,13 +320,13 @@ FunctionEnd
   !insertmacro Px $1 ${W}
   !insertmacro Px $2 214
   System::Call 'user32::LoadImage(p 0, t "$PLUGINSDIR\hero.bmp", i 0, i r1, i r2, i 0x10) p .r3'
-  System::Call 'user32::CreateWindowEx(i 0, t "STATIC", t "Vang, sound modes for headphones", i 0x5000000E, i 0, i 0, i r1, i r2, p ${dialog}, p 0, p 0, p 0) p .r4'
+  System::Call 'user32::CreateWindowEx(i 0, t "STATIC", t "Vellotone, sound modes for headphones", i 0x5000000E, i 0, i 0, i r1, i r2, p ${dialog}, p 0, p 0, p 0) p .r4'
   SendMessage $4 0x172 0 $3
   StrCpy $Hero $4
 !macroend
 
-Page custom PageVang PageVangLeave
-Function PageVang
+Page custom PageVellotone PageVellotoneLeave
+Function PageVellotone
   ${IfThen} $PassiveMode = 1  ${|} Abort ${|}
   StrCpy $WantDesktop 1
   nsDialogs::Create 1018
@@ -340,7 +340,7 @@ Function PageVang
   SendMessage $1 ${WM_SETFONT} $9 1
   !insertmacro Place $1 40 226 500 20
   ${NSD_OnClick} $1 ShowLicense
-  ${NSD_CreateLabel} 0 0 10 10 "Vang opens right after this and finds your headphones."
+  ${NSD_CreateLabel} 0 0 10 10 "Vellotone opens right after this and finds your headphones."
   Pop $FolderText
   SetCtlColors $FolderText ${MUTED} ${BG}
   SendMessage $FolderText ${WM_SETFONT} $9 1
@@ -390,7 +390,7 @@ FunctionEnd
 Function Browse
   Pop $0
   ${NSD_GetText} $FolderEdit $1
-  nsDialogs::SelectFolderDialog "Where should Vang be installed?" $1
+  nsDialogs::SelectFolderDialog "Where should Vellotone be installed?" $1
   Pop $1
   ${If} $1 != "error"
     ${GetFileName} $1 $2
@@ -405,7 +405,7 @@ Function ShowLicense
   File "/oname=$PLUGINSDIR\license.txt" "${LICENSE}"
   Exec '"$WINDIR\notepad.exe" "$PLUGINSDIR\license.txt"'
 FunctionEnd
-Function PageVangLeave
+Function PageVellotoneLeave
   ${NSD_GetText} $FolderEdit $1
   ClearErrors
   CreateDirectory $1

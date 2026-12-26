@@ -5,8 +5,8 @@ use crate::attach;
 use crate::sys::{self, checked_copy, command, quiet, say, shipped, system, with_audio_stopped, Progress, Res};
 use std::path::Path;
 use std::time::{Duration, Instant};
-use vang_core::protocol::{HELPER_VERSION, TASK_NAME};
-use vang_core::{com, devices, paths};
+use vellotone_core::protocol::{HELPER_VERSION, TASK_NAME};
+use vellotone_core::{com, devices, paths};
 use windows::core::BSTR;
 use windows::Win32::Foundation::{VARIANT_BOOL, VARIANT_FALSE, VARIANT_TRUE};
 use windows::Win32::System::Com::{CoCreateInstance, CLSCTX_ALL};
@@ -17,13 +17,13 @@ use winreg::RegKey;
 
 const EAPO_SETUP: &str = "EqualizerAPO-x64-1.4.2.exe";
 const CABLE_SHA: &str = "b950e39f01af1d04ea623c8f6d8eb9b6ea5c477c637295fabf20631c85116bfb";   // VBCABLE_Driver_Pack45.zip
-/// Tasks of "Dolby Access Custom", the app Vang replaces. Left running they would undo what Vang sets.
+/// Tasks of "Dolby Access Custom", the app Vellotone replaces. Left running they would undo what Vellotone sets.
 const OLD_TASKS: [&str; 3] = ["HeSuVi Logon Check", "Dolby Access Custom Guard", "Dolby Access Custom 7.1 Bridge"];
-const CONFIG: &str = "# Vang writes the sound modes. Settings that were here before are kept in Program Files\\Vang\\config-before.txt\r\n# and come back when Vang is uninstalled.\r\nInclude: Vang\\vang.txt\r\n";
+const CONFIG: &str = "# Vellotone writes the sound modes. Settings that were here before are kept in Program Files\\Vellotone\\config-before.txt\r\n# and come back when Vellotone is uninstalled.\r\nInclude: Vellotone\\vellotone.txt\r\n";
 
-/// What Vang changed on this PC, so uninstalling can undo exactly that.
+/// What Vellotone changed on this PC, so uninstalling can undo exactly that.
 pub fn ours() -> Res<RegKey> {
-    RegKey::predef(HKEY_LOCAL_MACHINE).create_subkey_with_flags(r"SOFTWARE\Vang", KEY_READ | KEY_WRITE).map(|k| k.0).map_err(say("Vang settings"))
+    RegKey::predef(HKEY_LOCAL_MACHINE).create_subkey_with_flags(r"SOFTWARE\Vellotone", KEY_READ | KEY_WRITE).map(|k| k.0).map_err(say("Vellotone settings"))
 }
 
 pub fn setup(r: &mut Progress, device: Option<&str>) -> Res {
@@ -96,7 +96,7 @@ fn configure(r: &mut Progress) -> Res {
     // the app changes modes without administrator rights (S-1-5-32-545 is "Users" in every language)
     quiet(system("icacls.exe"), &[&dir.display().to_string(), "/grant", "*S-1-5-32-545:(OI)(CI)M", "/q"])?;
     for f in ["kemar_44.wav", "kemar_48.wav"] { if !sys::same_as_shipped(f, &dir.join(f)) { shipped(f, &dir.join(f))? } }
-    if !paths::config_file().exists() { std::fs::write(paths::config_file(), "# Vang\r\n").map_err(say("Sound mode file"))? }
+    if !paths::config_file().exists() { std::fs::write(paths::config_file(), "# Vellotone\r\n").map_err(say("Sound mode file"))? }
     if paths::configured() && std::fs::read_to_string(paths::eapo_config().join("config.txt")).is_ok_and(|t| t == CONFIG) { return Ok(()) }
     let live = paths::eapo_config().join("config.txt");
     let keep = paths::helper_dir().join("config-before.txt");
@@ -134,8 +134,8 @@ fn register_task() -> windows::core::Result<()> {
     unsafe {
         let t = s.NewTask(0)?;
         let i = t.RegistrationInfo()?;
-        i.SetAuthor(&BSTR::from("Vang"))?;
-        i.SetDescription(&BSTR::from("Lets Vang turn sound modes on for headphones you connect, without asking for permission each time. Runs only when Vang asks."))?;
+        i.SetAuthor(&BSTR::from("Vellotone"))?;
+        i.SetDescription(&BSTR::from("Lets Vellotone turn sound modes on for headphones you connect, without asking for permission each time. Runs only when Vellotone asks."))?;
         let p = t.Principal()?;
         p.SetLogonType(TASK_LOGON_INTERACTIVE_TOKEN)?;
         p.SetRunLevel(TASK_RUNLEVEL_HIGHEST)?;
@@ -167,13 +167,13 @@ pub fn attach_device(r: &mut Progress, guid: &str) -> Res {
 fn takes_hold(guid: &str) -> Option<bool> {
     let file = paths::eapo_config().join("config.txt");
     let keep = std::fs::read(&file).ok()?;
-    let mut text = format!("# Vang checks a device, this goes away in a moment\r\nIf: sizeof(regexSearch(\"{guid}\", tolower(deviceGuid))) > 0\r\nStage: pre-mix\r\nCopy: L=L+0.001\r\nEndIf:\r\nStage: post-mix\r\n").into_bytes();
+    let mut text = format!("# Vellotone checks a device, this goes away in a moment\r\nIf: sizeof(regexSearch(\"{guid}\", tolower(deviceGuid))) > 0\r\nStage: pre-mix\r\nCopy: L=L+0.001\r\nEndIf:\r\nStage: post-mix\r\n").into_bytes();
     text.extend(&keep);
     std::fs::write(&file, text).ok()?;
     let t = Instant::now();
     // devices come back a moment after Windows Audio does
     let r = loop {
-        match vang_core::bridge::offset(guid) { Ok(v) => break Some(v > 0.0003), Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => break None }
+        match vellotone_core::bridge::offset(guid) { Ok(v) => break Some(v > 0.0003), Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => break None }
     };
     let _ = std::fs::write(&file, keep);
     r
@@ -239,7 +239,7 @@ pub fn surround(r: &mut Progress) -> Res {
     Ok(())
 }
 
-/// Undoes what Vang did, and only that: things that were on the PC before stay.
+/// Undoes what Vellotone did, and only that: things that were on the PC before stay.
 pub fn cleanup(r: &mut Progress) -> Res {
     let mine = ours()?;
     r.step(10, "Giving your devices their own sound back");
@@ -248,7 +248,7 @@ pub fn cleanup(r: &mut Progress) -> Res {
     for g in &list { match attach::detach(g) { Ok(c) => back |= c, Err(e) => r.note(&e) } }
     let keep = paths::helper_dir().join("config-before.txt");
     let live = paths::eapo_config().join("config.txt");
-    if keep.exists() && std::fs::read_to_string(&live).is_ok_and(|t| t.contains(r"Vang\vang.txt")) { let _ = std::fs::copy(&keep, &live); }
+    if keep.exists() && std::fs::read_to_string(&live).is_ok_and(|t| t.contains(r"Vellotone\vellotone.txt")) { let _ = std::fs::copy(&keep, &live); }
     let _ = std::fs::remove_dir_all(paths::ours());
     if let Ok((_, folder)) = scheduler() {
         unsafe {
@@ -274,7 +274,7 @@ pub fn cleanup(r: &mut Progress) -> Res {
             let _ = std::fs::remove_dir_all(&dir);
         }
     }
-    let _ = RegKey::predef(HKEY_LOCAL_MACHINE).delete_subkey_all(r"SOFTWARE\Vang");
+    let _ = RegKey::predef(HKEY_LOCAL_MACHINE).delete_subkey_all(r"SOFTWARE\Vellotone");
     // this exe and the report are still in use: a hidden command removes the folder a moment after we end
     use std::os::windows::process::CommandExt;
     let _ = std::process::Command::new(system("cmd.exe")).raw_arg(format!("/c ping -n 6 127.0.0.1 >nul & rmdir /s /q \"{}\"", paths::helper_dir().display()))

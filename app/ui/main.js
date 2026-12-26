@@ -43,7 +43,7 @@ function strip() {
   if (s.busy && !first) kids.push(el("div", { class: "spin" }), el("div", { class: "t" }, s.busy.text + (s.busy.text.endsWith(".") ? "" : "…")));
   else if (s.ask) kids.push(icon("headphones", 20), el("div", { class: "t" }, el("b", {}, s.ask.name), " ", el("span", { class: "mu" }, "just connected. Use sound modes with these headphones?")),
     btn("Not now", "bare", () => act("not-now")), btn("Use sound modes", "pri", () => act("device", { id: s.ask.guid, on: true })));
-  else if (surAsk) kids.push(el("div", { class: "t" }, el("b", {}, "7.1 surround needs a virtual sound card."), " ", el("span", { class: "mu" }, "Vang downloads VB-CABLE (1 MB, free) from vb-audio.com and installs it. Windows asks for permission once.")),
+  else if (surAsk) kids.push(el("div", { class: "t" }, el("b", {}, "7.1 surround needs a virtual sound card."), " ", el("span", { class: "mu" }, "Vellotone downloads VB-CABLE (1 MB, free) from vb-audio.com and installs it. Windows asks for permission once.")),
     btn("Not now", "bare", () => { surAsk = false; render(); }), btn("Download and install", "pri", () => { surAsk = false; act("surround", { on: true }); }));
   else if (s.paused && page === "sound") kids.push(el("div", { class: "t" }, s.paused + " ", el("span", { class: "mu" }, "Two effects at once would sound wrong.")), btn("Windows sound settings", "", () => act("sound-settings")));
   const sig = kids.map(k => k.textContent).join("|");
@@ -54,7 +54,7 @@ function strip() {
 function sound() {
   const live = s.on && !s.compare && !s.paused, music = s.profile === "music", no = !s.device;
   $("title").textContent = no ? "No headphones" : !s.on ? "Sound modes off" : music && s.tone !== "Off" ? "Music, " + s.tone : NAMES[s.profile];
-  $("sub").textContent = no ? "Connect your headphones and Vang picks them up." : !s.on ? "You hear " + s.device.name + " as it is." : s.compare ? "You are hearing the original sound."
+  $("sub").textContent = no ? "Connect your headphones and Vellotone picks them up." : !s.on ? "You hear " + s.device.name + " as it is." : s.compare ? "You are hearing the original sound."
     : s.paused ? "Paused for now. You hear Windows Spatial sound." : music ? SUB.music[s.tone] : SUB[s.profile];
   $("compare").hidden = !s.on || !!s.paused; $("compare").textContent = s.compare ? "Back to " + NAMES[s.profile] : "Hear original"; $("compare").setAttribute("aria-pressed", s.compare);
   $("onText").textContent = s.on ? "On" : "Off"; $("on").setAttribute("aria-checked", s.on); $("on").disabled = no || !!s.busy;

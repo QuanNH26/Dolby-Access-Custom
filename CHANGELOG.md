@@ -4,7 +4,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 
 ## [2.0.0] - Unreleased
 
-Dolby Access Custom is now **Vang**, rewritten from Python to Rust and Tauri.
+Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Tauri.
 
 ### Added
 - New name, logo and design, dark and light. Three pages: Sound, Devices, Settings, and a small panel at the tray icon.
@@ -14,11 +14,11 @@ Dolby Access Custom is now **Vang**, rewritten from Python to Rust and Tauri.
   connection that a driver or Windows update removed is put back.
 - *Hear original* compares with one click.
 - 7.1 surround works on every PC (it needed files that were not in the download) and apps for it are picked inside the app.
-- Uninstalling undoes everything: device effects, Equalizer APO settings, tasks, and the parts Vang installed.
+- Uninstalling undoes everything: device effects, Equalizer APO settings, tasks, and the parts Vellotone installed.
 
 ### Changed
 - The Setup is about a quarter of its earlier size, because Python and HeSuVi are no longer needed.
-- Earlier Equalizer APO settings are set aside while Vang is installed and come back afterwards.
+- Earlier Equalizer APO settings are set aside while Vellotone is installed and come back afterwards.
 - The measuring tools moved to `lab/` and are not part of the app.
 
 ### Fixed
@@ -59,6 +59,6 @@ Dolby Access Custom is now **Vang**, rewritten from Python to Rust and Tauri.
 - Realtek processing-mode IDs and idle Windows WM LFX/GFX were reported as vendor layers.
 - The pinned taskbar icon showed the Python logo.
 
-[Unreleased]: https://github.com/QuanNH26/Dolby-Access-Custom/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/QuanNH26/Dolby-Access-Custom/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/QuanNH26/Dolby-Access-Custom/releases/tag/v1.0.0
+[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/QuanNH26/Vellotone/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/QuanNH26/Vellotone/releases/tag/v1.0.0

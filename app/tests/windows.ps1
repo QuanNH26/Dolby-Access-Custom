@@ -1,10 +1,10 @@
 <#
-  Installs and uses Vang on a clean Windows machine the way a person would, and checks what really happens to the sound.
+  Installs and uses Vellotone on a clean Windows machine the way a person would, and checks what really happens to the sound.
   For the GitHub runner (administrator, no permission prompts, no sound card): a virtual Hi-Fi cable plays the part of the headphones,
   its far end tells what they receive. It changes the PC's sound set-up: do not run it on your own PC.
 #>
 $ErrorActionPreference = 'Stop'
-$app = Split-Path $PSScriptRoot; $root = Split-Path $app; $out = Join-Path $PSScriptRoot 'out'; $t = Join-Path $env:RUNNER_TEMP 'vang'
+$app = Split-Path $PSScriptRoot; $root = Split-Path $app; $out = Join-Path $PSScriptRoot 'out'; $t = Join-Path $env:RUNNER_TEMP 'vellotone'
 if (-not $env:GITHUB_ACTIONS) { throw 'Only for the GitHub runner' }
 New-Item -ItemType Directory -Force $out, $t | Out-Null
 $script:bad = 0
@@ -28,7 +28,7 @@ function Fx($guid) { $k = Get-Item "$R\{$guid}\FxProperties" -ErrorAction Silent
 
 Say 'Tools for the test'
 Set-Location $app
-cargo build --release -p vang-core --example listen; if ($LASTEXITCODE) { throw 'listen did not build' }
+cargo build --release -p vellotone-core --example listen; if ($LASTEXITCODE) { throw 'listen did not build' }
 $listen = (Get-ChildItem "$app\target\release\examples\listen.exe").FullName
 function Listen { & $listen @args }
 Push-Location $t; npm init -y | Out-Null; npm install playwright-core@1 2>&1 | Select-Object -Last 1; Pop-Location
@@ -37,7 +37,7 @@ Push-Location $t; npm init -y | Out-Null; npm install playwright-core@1 2>&1 | S
 tauri signer generate --ci --force -p '' -w "$t\test.key" | Out-Null
 $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$t\test.key" -Raw; $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
 @{ plugins = @{ updater = @{ pubkey = (Get-Content "$t\test.key.pub" -Raw).Trim(); endpoints = @('http://127.0.0.1:8099/latest.json'); dangerousInsecureTransportProtocol = $true } } } | ConvertTo-Json -Depth 5 | Set-Content "$t\test.json"
-$env:VANG_TEST_PORT = '9333'
+$env:VELLOTONE_TEST_PORT = '9333'
 Set-Location "$app\src-tauri"; tauri build --bundles nsis --config "$t\test.json"; if ($LASTEXITCODE) { throw 'test build failed' }; Set-Location $app
 Copy-Item (Get-Item "$app\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1) "$t\setup.exe"
 
@@ -64,7 +64,7 @@ $fxBefore = Fx $hp
 schtasks /create /tn 'Dolby Access Custom Guard' /tr 'cmd /c rem' /sc onlogon /f | Out-Null      # left over from the app before
 
 Say 'Setup, the way a person runs it'
-$exe = "$env:LOCALAPPDATA\Vang\vang.exe"
+$exe = "$env:LOCALAPPDATA\Vellotone\vellotone.exe"
 $p = Start-Process "$t\setup.exe" -PassThru; Start-Sleep 5; Shot '01-setup'
 $sh = New-Object -ComObject WScript.Shell
 [void]$sh.AppActivate($p.Id); Start-Sleep -Milliseconds 400
@@ -83,38 +83,38 @@ Check 'Options button' ([Ui]::Click($p.Id, 'Options')); Start-Sleep 1; Shot '02-
 Check 'Install button' ([Ui]::Click($p.Id, 'Install'))
 foreach ($n in 1..8) { Start-Sleep -Milliseconds 500; if ($n -in 2, 4) { Shot "03-setup-progress-$n" } }
 Check 'setup finishes by itself' ($p.WaitForExit(90000)) "code $($p.ExitCode)"
-Check 'the app opens after setup' (WaitFor { Get-Process vang -ErrorAction SilentlyContinue } 15)
+Check 'the app opens after setup' (WaitFor { Get-Process vellotone -ErrorAction SilentlyContinue } 15)
 Add-Type 'using System; using System.Runtime.InteropServices; public static class Win { [DllImport("user32", CharSet = CharSet.Unicode)] static extern IntPtr FindWindow(string c, string t); [DllImport("user32")] static extern bool IsWindowVisible(IntPtr h); public static bool Shows(string t) { var h = FindWindow(null, t); return h != IntPtr.Zero && IsWindowVisible(h); } }'
-$t0 = Get-Date; Check 'its window shows' (WaitFor { [Win]::Shows('Vang') } 60) ("after {0:N1} s" -f ((Get-Date) - $t0).TotalSeconds)
+$t0 = Get-Date; Check 'its window shows' (WaitFor { [Win]::Shows('Vellotone') } 60) ("after {0:N1} s" -f ((Get-Date) - $t0).TotalSeconds)
 Start-Sleep 1; Shot '04-first-open'
 Check 'program is in the user folder' (Test-Path $exe)
-"installed size: {0:N1} MB" -f ((Get-ChildItem "$env:LOCALAPPDATA\Vang" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
+"installed size: {0:N1} MB" -f ((Get-ChildItem "$env:LOCALAPPDATA\Vellotone" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 
 Say 'Using it'
 New-Item HKLM:\SOFTWARE\EqualizerAPO -Force | Out-Null; Set-ItemProperty HKLM:\SOFTWARE\EqualizerAPO EnableTrace 'true'      # the sound engine writes down what it does
 # started again by the test, so that the test can look into its window
-& $exe --quit; [void](WaitFor { -not (Get-Process vang -ErrorAction SilentlyContinue) } 10)
-Check '--quit closes the app' (-not (Get-Process vang -ErrorAction SilentlyContinue))
+& $exe --quit; [void](WaitFor { -not (Get-Process vellotone -ErrorAction SilentlyContinue) } 10)
+Check '--quit closes the app' (-not (Get-Process vellotone -ErrorAction SilentlyContinue))
 # the page's own processes end a little later; the look-in below needs new ones
-[void](WaitFor { -not (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*quannh26.vang*') } 20)
+[void](WaitFor { -not (Get-CimInstance Win32_Process -Filter "Name='msedgewebview2.exe'" | Where-Object CommandLine -like '*quannh26.vellotone*') } 20)
 Start-Process $exe
 $env:NODE_PATH = "$t\node_modules"; $env:HP = $hp; $env:LISTEN = $listen; $env:OUT = $out; $env:NEXT_SETUP = "$t\setup.exe"; $env:TEST_KEY = "$t\test.key"; $env:T = $t
 node "$PSScriptRoot\windows.cjs"; $script:bad += $LASTEXITCODE
 Shot '20-end'
-Check 'nothing recorded as microphone use' (-not (Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*vang*' }))
+Check 'nothing recorded as microphone use' (-not (Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*vellotone*' }))
 Check 'the older app''s task is off' ((Get-ScheduledTask 'Dolby Access Custom Guard').State -eq 'Disabled')
 "effects while on: $(Fx $hp)"
-$run = Get-Process vang -ErrorAction SilentlyContinue; if ($run) { "memory in the tray: {0:N0} MB" -f ($run[0].PrivateMemorySize64 / 1MB) }
-Copy-Item "$env:APPDATA\Vang\activity.log", 'C:\Program Files\Vang\helper.json', "$env:APPDATA\Vang\settings.json", 'C:\Program Files\EqualizerAPO\config\Vang\vang.txt' $out -ErrorAction SilentlyContinue
+$run = Get-Process vellotone -ErrorAction SilentlyContinue; if ($run) { "memory in the tray: {0:N0} MB" -f ($run[0].PrivateMemorySize64 / 1MB) }
+Copy-Item "$env:APPDATA\Vellotone\activity.log", 'C:\Program Files\Vellotone\helper.json', "$env:APPDATA\Vellotone\settings.json", 'C:\Program Files\EqualizerAPO\config\Vellotone\vellotone.txt' $out -ErrorAction SilentlyContinue
 
 Say 'Uninstall'
-$p = Start-Process "$env:LOCALAPPDATA\Vang\uninstall.exe" -ArgumentList '/S' -PassThru; [void]$p.WaitForExit(90000)
+$p = Start-Process "$env:LOCALAPPDATA\Vellotone\uninstall.exe" -ArgumentList '/S' -PassThru; [void]$p.WaitForExit(90000)
 Check 'program is gone' (WaitFor { -not (Test-Path $exe) } 90)
-Check 'helper folder is gone' (WaitFor { -not (Test-Path 'C:\Program Files\Vang') } 30)
+Check 'helper folder is gone' (WaitFor { -not (Test-Path 'C:\Program Files\Vellotone') } 30)
 Check 'the device has its own effects back' ((Fx $hp) -eq $fxBefore) "[$(Fx $hp)] before [$fxBefore]"
 Check 'the sound engine is gone' (-not (Test-Path 'C:\Program Files\EqualizerAPO\EqualizerAPO.dll'))
-Check 'no task is left' (-not (Get-ScheduledTask 'Vang device helper' -ErrorAction SilentlyContinue))
+Check 'no task is left' (-not (Get-ScheduledTask 'Vellotone device helper' -ErrorAction SilentlyContinue))
 Check 'the older app''s task is back on' ((Get-ScheduledTask 'Dolby Access Custom Guard').State -ne 'Disabled')
-Check 'no start entry is left' (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Vang)
+Check 'no start entry is left' (-not (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run').Vellotone)
 Check 'Windows Audio runs' ((Get-Service Audiosrv).Status -eq 'Running')
 Write-Host "`n$script:bad problem(s)"; exit [Math]::Min($script:bad, 1)

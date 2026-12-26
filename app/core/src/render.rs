@@ -1,4 +1,4 @@
-//! Text of `config\Vang\vang.txt`, the only Equalizer APO file the app writes while it runs. Equalizer APO reloads it by itself.
+//! Text of `config\Vellotone\vellotone.txt`, the only Equalizer APO file the app writes while it runs. Equalizer APO reloads it by itself.
 //! Every device that has sound modes on gets its own block, so plugging in other headphones needs no rewrite.
 
 use crate::modes::find;
@@ -31,7 +31,7 @@ fn block(out: &mut String, guid: &str, lines: impl IntoIterator<Item = String>) 
 
 /// `targets` is empty while sound modes are off or the original sound is being compared.
 pub fn config(targets: &[Target], surround: Option<&Surround>, vst_dir: &str) -> String {
-    let mut out = String::from("# Written by Vang. Changes made here are lost; use the app.\n");
+    let mut out = String::from("# Written by Vellotone. Changes made here are lost; use the app.\n");
     for t in targets {
         let guid = t.guid.to_lowercase();
         if !is_guid(&guid) { continue }

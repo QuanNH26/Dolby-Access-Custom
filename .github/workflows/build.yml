@@ -24,10 +24,10 @@ jobs:
           path: |
             ~/.cargo/registry
             app/target
-          key: vang-${{ hashFiles('app/Cargo.lock') }}-${{ github.sha }}
+          key: vellotone-${{ hashFiles('app/Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            vang-${{ hashFiles('app/Cargo.lock') }}-
-            vang-
+            vellotone-${{ hashFiles('app/Cargo.lock') }}-
+            vellotone-
 
       - name: Get the Equalizer APO installer
         shell: pwsh
@@ -35,7 +35,7 @@ jobs:
 
       - name: Unit tests
         working-directory: app
-        run: cargo test --release -p vang-core -p vang-helper
+        run: cargo test --release -p vellotone-core -p vellotone-helper
 
       - name: Tauri command line
         run: npm install -g @tauri-apps/cli@2.13.1
@@ -50,11 +50,11 @@ jobs:
 
       - name: Tests of the app
         working-directory: app
-        run: cargo test --release -p vang
+        run: cargo test --release -p vellotone
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Vang-Setup
+          name: Vellotone-Setup
           path: dist/*
           if-no-files-found: error
 

@@ -1,5 +1,5 @@
 <#
-  Builds dist\Vang-Setup-<version>.exe (and .sig, the signature that updates are checked with).
+  Builds dist\Vellotone-Setup-<version>.exe (and .sig, the signature that updates are checked with).
 
     powershell -ExecutionPolicy Bypass -File app\build.ps1
 
@@ -15,16 +15,16 @@ $ver = [regex]::Match((Get-Content Cargo.toml -Raw), '(?m)^version = "(.+)"').Gr
 
 if ($env:SIGNING_KEY) { $env:TAURI_SIGNING_PRIVATE_KEY = $env:SIGNING_KEY }
 else {
-  $tmp = Join-Path ([IO.Path]::GetTempPath()) 'vang-throwaway.key'
+  $tmp = Join-Path ([IO.Path]::GetTempPath()) 'vellotone-throwaway.key'
   Run { tauri signer generate --ci --force -p '' -w $tmp | Out-Null }
   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $tmp -Raw
 }
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
-Run { cargo build --release -p vang-helper }
+Run { cargo build --release -p vellotone-helper }
 Set-Location "$app\src-tauri"
 Run { tauri build --bundles nsis }
 $out = Join-Path $root 'dist'; New-Item -ItemType Directory -Force $out | Out-Null
 $s = Get-Item "$app\target\release\bundle\nsis\*-setup.exe" | Sort-Object LastWriteTime | Select-Object -Last 1
-Copy-Item $s "$out\Vang-Setup-$ver.exe" -Force
-Copy-Item "$s.sig" "$out\Vang-Setup-$ver.exe.sig" -Force
+Copy-Item $s "$out\Vellotone-Setup-$ver.exe" -Force
+Copy-Item "$s.sig" "$out\Vellotone-Setup-$ver.exe.sig" -Force
 Get-Item "$out\*" | Format-Table Name, Length

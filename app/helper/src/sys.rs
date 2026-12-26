@@ -5,7 +5,7 @@ use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
-use vang_core::{paths, protocol::Report};
+use vellotone_core::{paths, protocol::Report};
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::System::Services::*;
 
@@ -67,7 +67,7 @@ pub fn checked_copy(from: &Path, to: &Path, hash: &str) -> Res {
     std::fs::copy(from, to).map_err(say(&format!("Could not copy {name}")))?;
     if sha(to).as_deref() == Some(hash) { return Ok(()) }
     let _ = std::fs::remove_file(to);
-    Err(format!("{name} is damaged. Download Vang again and reinstall it."))
+    Err(format!("{name} is damaged. Download Vellotone again and reinstall it."))
 }
 
 /// Copies a file that ships with the app; the ones next to this exe are looked up in `sound`.

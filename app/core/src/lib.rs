@@ -1,4 +1,4 @@
-//! What Vang does with sound, without any UI: the mode library, the Equalizer APO configuration, playback devices, the 7.1
+//! What Vellotone does with sound, without any UI: the mode library, the Equalizer APO configuration, playback devices, the 7.1
 //! bridge and the calls to the elevated helper. `modes`, `render` and `protocol` are plain Rust and tested on every platform.
 
 pub mod modes;

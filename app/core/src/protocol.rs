@@ -7,7 +7,7 @@
 use crate::render::is_guid;
 use serde::{Deserialize, Serialize};
 
-pub const TASK_NAME: &str = "Vang device helper";
+pub const TASK_NAME: &str = "Vellotone device helper";
 /// Raised when the helper's behaviour changes; an older installed copy is then replaced at the next permission prompt.
 pub const HELPER_VERSION: u32 = 1;
 
@@ -30,7 +30,7 @@ pub fn parse_task(arg: &str) -> Option<(TaskRequest, u64)> {
     Some((req, ticket.parse().ok()?))
 }
 
-/// Written by the helper to Program Files\Vang\helper.json after every step.
+/// Written by the helper to Program Files\Vellotone\helper.json after every step.
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 pub struct Report {
     pub ticket: u64,

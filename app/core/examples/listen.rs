@@ -5,7 +5,7 @@
 //!   listen devices
 #[cfg(windows)]
 fn main() {
-    use vang_core::{bridge, com, devices};
+    use vellotone_core::{bridge, com, devices};
     com::init();
     let a: Vec<String> = std::env::args().skip(1).collect();
     let num = |i: usize| a[i].parse::<f32>().unwrap();
@@ -21,7 +21,7 @@ fn main() {
 
 #[cfg(windows)]
 fn record(name: &str, seconds: f32) -> windows::core::Result<Vec<f32>> {
-    use vang_core::{com, devices};
+    use vellotone_core::{com, devices};
     use windows::Win32::Media::Audio::*;
     use winreg::{enums::HKEY_LOCAL_MACHINE, RegKey};
     let root = RegKey::predef(HKEY_LOCAL_MACHINE).open_subkey(devices::RENDER.replace("Render", "Capture")).unwrap();

@@ -1,4 +1,4 @@
-# Third-party parts of Vang
+# Third-party parts of Vellotone
 
 | Part | Where it is used | Licence and source |
 |---|---|---|
@@ -11,4 +11,4 @@
 
 `MemLeveler.dll` is part of this project (source: `lab/soundmode/native/leveler.c`).
 
-Vang is not made by, connected to or endorsed by Dolby Laboratories. It contains no Dolby code.
+Vellotone is not made by, connected to or endorsed by Dolby Laboratories. It contains no Dolby code.

@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Vang",
-  "identifier": "io.github.quannh26.vang",
+  "productName": "Vellotone",
+  "identifier": "io.github.quannh26.vellotone",
   "build": {
     "frontendDist": "../ui"
   },
@@ -22,14 +22,14 @@
       "icons/icon.png"
     ],
     "publisher": "QuanNH26",
-    "homepage": "https://github.com/QuanNH26/Dolby-Access-Custom",
+    "homepage": "https://github.com/QuanNH26/Vellotone",
     "copyright": "MIT License, QuanNH26",
     "shortDescription": "Sound modes for headphones",
     "licenseFile": "../../LICENSE",
     "createUpdaterArtifacts": true,
     "resources": {
       "../sound/*": "sound/",
-      "../target/release/vang-helper.exe": "vang-helper.exe",
+      "../target/release/vellotone-helper.exe": "vellotone-helper.exe",
       "../../THIRD-PARTY.md": "THIRD-PARTY.md"
     },
     "windows": {
@@ -52,7 +52,7 @@
     "updater": {
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDIyMjZDRjM2M0IwRTk0NzkKUldSNWxBNDdOczhtSXBKZ09ORE5JYlRGMjY4Vis1ZVM4K3AveW9RWVFDMjFMeFc4cDFjMEZJT2sK",
       "endpoints": [
-        "https://github.com/QuanNH26/Dolby-Access-Custom/releases/latest/download/latest.json"
+        "https://github.com/QuanNH26/Vellotone/releases/latest/download/latest.json"
       ],
       "windows": {
         "installMode": "passive"

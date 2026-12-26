@@ -4,8 +4,8 @@
 
 use crate::setup::ours;
 use crate::sys::{quiet, say, system, Progress, Res};
-use vang_core::devices::{self, is_call_link, BUS, EAPO, FORMAT, IFACE, NAME, RENDER};
-use vang_core::paths;
+use vellotone_core::devices::{self, is_call_link, BUS, EAPO, FORMAT, IFACE, NAME, RENDER};
+use vellotone_core::paths;
 use windows::core::{HSTRING, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Security::{AdjustTokenPrivileges, LookupPrivilegeValueW, SE_PRIVILEGE_ENABLED, TOKEN_ADJUST_PRIVILEGES, TOKEN_PRIVILEGES};
@@ -127,7 +127,7 @@ pub fn attach(guid: &str) -> Res<bool> {
         for s in ALL { if s != a && s != b && ((s >= SFX) != (a >= SFX)) { clear(s) } }
         set(a)?;
         set(b)?;
-        ours()?.create_subkey(format!(r"Attached\{guid}")).map_err(say("Vang settings"))?;
+        ours()?.create_subkey(format!(r"Attached\{guid}")).map_err(say("Vellotone settings"))?;
         changed = true;
     }
 

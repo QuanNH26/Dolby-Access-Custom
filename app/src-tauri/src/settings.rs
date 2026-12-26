@@ -1,8 +1,8 @@
-//! What the user chose, in %APPDATA%\Vang\settings.json.
+//! What the user chose, in %APPDATA%\Vellotone\settings.json.
 
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
-use vang_core::paths;
+use vellotone_core::paths;
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
