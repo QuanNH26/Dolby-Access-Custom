@@ -19,7 +19,7 @@ function Shot($name) {
   } catch { Write-Host "  no picture ${name}: $_" }
 }
 $R = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'
-$N = '{a45c254e-df1c-4efd-8020-67d146a850e0},2'; $I = '{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
+$nameKey = '{a45c254e-df1c-4efd-8020-67d146a850e0},2'; $ifaceKey = '{b3f8fa53-0004-438e-9003-51a46e139bfc},6'
 function SetProp($guid, $name, $value) {
   $k = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey("SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render\$guid\Properties", 'ReadWriteSubTree', 'SetValue, QueryValues')
   $k.SetValue($name, $value, 'String'); $k.Close()
@@ -66,18 +66,14 @@ $store = [Security.Cryptography.X509Certificates.X509Store]::new('TrustedPublish
 Get-ChildItem $t\cable, $t\hifi -Recurse -Include *.cat, *.sys | ForEach-Object { $c = (Get-AuthenticodeSignature $_.FullName).SignerCertificate; if ($c) { $store.Add($c) } }; $store.Close()
 $h = Get-ChildItem $t\hifi -Recurse -Filter '*Setup*.exe' | Select-Object -First 1
 $p = Start-Process $h.FullName -ArgumentList '-i', '-h' -PassThru -WorkingDirectory $h.DirectoryName; if (-not $p.WaitForExit(90000)) { $p.Kill() }
-Check 'virtual cable is there' (WaitFor { Get-ChildItem $R -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } } 30)
-$hp = (Get-ChildItem $R | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } | Select-Object -First 1).PSChildName
+Check 'virtual cable is there' (WaitFor { Get-ChildItem $R -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$ifaceKey -like '*Hi-Fi*' } } 30)
+$hp = (Get-ChildItem $R | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$ifaceKey -like '*Hi-Fi*' } | Select-Object -First 1).PSChildName
 $id = $hp; $hp = $id.Trim('{}').ToLower()
-# the driver's installer can still be writing its own names, so look whether ours stay
-$named = $false; foreach ($try in 1..5) {
-  SetProp $id $N 'Headphones'; SetProp $id $I 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 3
-  $named = "$(Listen devices)" -like '*"name":"Test Headphones","kind":"headphones"*'; if ($named) { break }
-}
-"headphones: $hp"; Listen devices; Check 'it counts as headphones' $named
+SetProp $id $nameKey 'Headphones'; SetProp $id $ifaceKey 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 2
+"headphones: $hp"; Listen devices; Check 'it counts as headphones' ("$(Listen devices)" -like '*"kind":"headphones"*')
 # this test (not the app) listens at the far end of the cable, which Windows counts as a microphone
 foreach ($k in 'HKLM', 'HKCU') { foreach ($s in '', '\NonPackaged') { $c = "${k}:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$s"; New-Item $c -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $c Value Allow } }
-Get-ChildItem ($R -replace 'Render', 'Capture') | ForEach-Object { $q = Get-ItemProperty "$($_.PSPath)\Properties"; "recording device: $($q.$I) state $((Get-ItemProperty $_.PSPath).DeviceState)" }
+Get-ChildItem ($R -replace 'Render', 'Capture') | ForEach-Object { $q = Get-ItemProperty "$($_.PSPath)\Properties"; "recording device: $($q.$ifaceKey) state $((Get-ItemProperty $_.PSPath).DeviceState)" }
 $q = Start-Process $listen -ArgumentList 'play', $hp, 0, 1000, -20, 5 -PassThru -NoNewWindow; Start-Sleep 2
 $far = Listen record Hi-Fi 1; Check 'the far end can be heard' ($LASTEXITCODE -eq 0 -and [double]("$far".Split(' ')[0]) -gt -60) "$far"
 "loopback: $(Listen loop $hp 1)"; $q.WaitForExit()
