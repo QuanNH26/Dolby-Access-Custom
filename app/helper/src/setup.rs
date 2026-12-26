@@ -74,7 +74,7 @@ pub fn setup(r: &mut Progress, device: Option<&str>) -> Res {
 }
 
 fn plugins_missing() -> Vec<(&'static str, std::path::PathBuf)> {
-    ["MemLeveler.dll", "TDR Nova.dll"].into_iter().map(|n| (n, paths::vst().join(n))).filter(|(n, p)| !sys::same_as_shipped(n, p)).collect()
+    ["MemLeveler.dll", "TDR Nova.dll", vellotone_core::render::LINK].into_iter().map(|n| (n, paths::vst().join(n))).filter(|(n, p)| !sys::same_as_shipped(n, p)).collect()
 }
 
 /// Equalizer APO's installer opens its Device Selector (and may open its editor) at the end, even when silent, and waits for it.
@@ -162,20 +162,22 @@ pub fn attach_device(r: &mut Progress, guid: &str) -> Res {
     Ok(())
 }
 
-/// Whether the sound engine works on this device: for a second it adds a constant far below hearing (-60 dBFS, no frequency), which
-/// has to show up in what the device plays. None: cannot tell, for example because the device is not connected.
+/// Whether the sound engine works on this device: told to mute it for a moment, the device's level meter has to drop to nothing.
+/// None: cannot tell, for example because the device is not connected.
 fn takes_hold(guid: &str) -> Option<bool> {
     let file = paths::eapo_config().join("config.txt");
     let keep = std::fs::read(&file).ok()?;
-    let mut text = format!("# Vellotone checks a device, this goes away in a moment\r\nIf: sizeof(regexSearch(\"{guid}\", tolower(deviceGuid))) > 0\r\nStage: pre-mix\r\nCopy: L=L+0.001\r\nEndIf:\r\nStage: post-mix\r\n").into_bytes();
-    text.extend(&keep);
-    std::fs::write(&file, text).ok()?;
     let t = Instant::now();
     // devices come back a moment after Windows Audio does
     let r = loop {
-        match vellotone_core::bridge::offset(guid) { Ok(v) => break Some(v > 0.0003), Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => break None }
+        let mute = || {
+            let mut text = format!("# Vellotone checks a device, this goes away in a moment\r\nIf: sizeof(regexSearch(\"{guid}\", tolower(deviceGuid))) > 0\r\nStage: pre-mix\r\nPreamp: -200 dB\r\nEndIf:\r\nStage: post-mix\r\n").into_bytes();
+            text.extend(&keep);
+            let _ = std::fs::write(&file, text);
+        };
+        match vellotone_core::check::obeys(guid, mute) { Ok(v) => break v, Err(_) if t.elapsed() < Duration::from_secs(4) => std::thread::sleep(Duration::from_millis(250)), Err(_) => break None }
     };
-    let _ = std::fs::write(&file, keep);
+    if std::fs::read(&file).is_ok_and(|now| now != keep) { let _ = std::fs::write(&file, keep); }
     r
 }
 
@@ -183,7 +185,7 @@ fn takes_hold(guid: &str) -> Option<bool> {
 fn verify(r: &mut Progress, guid: &str) {
     match takes_hold(guid) {
         Some(true) => return r.note("The sound engine works on this device"),
-        None => return r.note("The device is not ready, so it was not checked"),
+        None => return r.note("The device could not be checked, it is not ready or has no usable level meter"),
         Some(false) => {}
     }
     let old = !attach::uses_old_slots(guid);
@@ -233,7 +235,11 @@ pub fn surround(r: &mut Progress) -> Res {
     r.step(60, "Setting up 7.1");
     let guid = cable_guid().ok_or("The virtual sound card is missing.")?;
     let before = com::Defaults::remember();
-    with_audio_stopped(|| { attach::make_71(&guid)?; attach::attach(&guid).map(|_| ()) })?;
+    with_audio_stopped(|| {
+        for (name, to) in &plugins_missing() { shipped(name, to)? }
+        attach::make_71(&guid)?;
+        attach::attach(&guid).map(|_| ())
+    })?;
     std::thread::sleep(Duration::from_millis(800));
     before.restore();
     Ok(())
@@ -258,6 +264,8 @@ pub fn cleanup(r: &mut Progress) -> Res {
     }
     let flag = |n: &str| mine.get_value::<u32, _>(n).ok() == Some(1);
     if back { with_audio_stopped(|| Ok(())).unwrap_or_else(|e| r.note(&e)) }
+    // Windows Audio may still hold it for a moment
+    for _ in 0..10 { let f = paths::vst().join(vellotone_core::render::LINK); if !f.exists() || std::fs::remove_file(&f).is_ok() { break } std::thread::sleep(Duration::from_millis(300)) }
     if flag("InstalledCable") {
         r.step(50, "Removing the virtual sound card");
         let dir = paths::helper_dir().join("cable");

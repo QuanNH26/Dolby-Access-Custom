@@ -137,6 +137,9 @@ struct Worker {
 }
 
 /// The helper next to the app, not the copy in Program Files: it can bring a newer version along.
+/// The virtual sound card is there and set up, with the plug-in that hands its sound to the app.
+fn surround_ready(devices: &[Device]) -> bool { devices::cable(devices).is_some_and(|c| c.attached && c.channels == 8) && paths::vst().join(render::LINK).exists() }
+
 fn helper() -> PathBuf { std::env::current_exe().map(|p| p.with_file_name("vellotone-helper.exe")).unwrap_or_else(|_| paths::helper_exe()) }
 
 impl Worker {
@@ -241,7 +244,7 @@ impl Worker {
     fn apply(&mut self) {
         if !paths::configured() { return }
         let cable = devices::cable(&self.devices).cloned();
-        let ready = cable.as_ref().is_some_and(|c| c.attached && c.channels == 8);
+        let ready = surround_ready(&self.devices);
         let paused = if self.spatial { self.default_guid() } else { None };
         let targets: Vec<(String, DeviceChoice)> = if self.set.on && !self.compare {
             self.set.devices.iter().filter(|(g, d)| d.on && Some(*g) != paused.as_ref()).map(|(g, d)| (g.clone(), d.clone())).collect()
@@ -249,7 +252,7 @@ impl Worker {
         let list: Vec<Target> = targets.iter().map(|(guid, d)| Target { guid, profile: &d.profile, tone: &d.tone }).collect();
         let (h44, h48, gain_db) = paths::hrir();
         let s = cable.as_ref().filter(|_| ready && self.set.surround).map(|c| Surround { cable: &c.guid, hrir44: &h44, hrir48: &h48, gain_db });
-        let text = render::config(&list, s.as_ref(), &paths::vst().display().to_string());
+        let text = render::config(&list, s.as_ref(), cable.as_ref().filter(|_| ready).map(|c| c.guid.as_str()), &paths::vst().display().to_string());
         if text != self.written {
             let f = paths::config_file();
             // renamed into place: the sound engine never reads half a file
@@ -303,7 +306,7 @@ impl Worker {
             devices,
             busy: self.busy.clone(),
             surround: SurroundView {
-                on: self.set.surround, ready: cable.is_some_and(|c| c.attached && c.channels == 8), apps: self.apps.clone(),
+                on: self.set.surround, ready: surround_ready(&self.devices), apps: self.apps.clone(),
                 note: self.bridge.as_ref().map(|b| b.status()).filter(|s| s.contains("default device")).map(|s| s.trim_start_matches("7.1 playback: ").to_string()).unwrap_or_default(),
             },
             settings: serde_json::json!({ "start": self.set.start_with_windows, "ask": self.set.ask_new, "auto": self.set.auto_download, "theme": self.set.theme }),
@@ -397,7 +400,7 @@ impl Worker {
             }
             Msg::Setup(g) => self.start(Job::Setup(g), true),
             Msg::Surround(on) => {
-                if on && !devices::cable(&self.devices).is_some_and(|c| c.attached && c.channels == 8) { self.start(Job::Surround, true) }
+                if on && !surround_ready(&self.devices) { self.start(Job::Surround, true) }
                 else { self.set.surround = on; self.set.save() }
             }
             Msg::App { exe, on } => {
@@ -421,7 +424,7 @@ impl Worker {
             }
             Msg::Repair => {
                 self.look();
-                let bad = !paths::eapo_installed() || !devices::engine_registered() || !paths::configured() || !paths::vst().join("MemLeveler.dll").exists() || !paths::vst().join("TDR Nova.dll").exists() || !paths::helper_exe().exists()
+                let bad = !paths::eapo_installed() || !devices::engine_registered() || !paths::configured() || ["MemLeveler.dll", "TDR Nova.dll", render::LINK].iter().any(|f| !paths::vst().join(f).exists()) || !paths::helper_exe().exists()
                     || self.current().is_some_and(|d| !d.attached && self.choice(&d.guid).on);
                 self.written.clear();
                 if bad { settings::log("Check: something is missing, repairing"); self.start(Job::Repair, true) } else { settings::log("Check: everything is set up correctly"); self.shell.toast("Everything is set up correctly.") }

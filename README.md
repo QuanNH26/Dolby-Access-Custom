@@ -78,13 +78,14 @@ flowchart LR
 
 - **Sound engine.** [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) processes the sound inside Windows. Vellotone writes its configuration,
   so your mode keeps working while the app is closed.
-- **7.1 surround.** Vellotone plays the output of a virtual sound card ([VB-CABLE](https://vb-audio.com/Cable/)) on your headphones. This part needs the app
-  to be running.
+- **7.1 surround.** The apps you choose play to a virtual sound card ([VB-CABLE](https://vb-audio.com/Cable/)), where the sound engine turns the eight channels
+  into headphone sound. Vellotone plays the result on your headphones, so this part needs the app to be running.
 - **Administrator rights.** Only a small helper uses them, and only while it changes a device.
 
 ### Privacy
 
-Vellotone has no account, telemetry or ads. It never opens a microphone: 7.1 sound is read from the playback side of the virtual sound card. It connects to
+Vellotone has no account, telemetry or ads. It never records anything, neither a microphone nor
+what your PC plays: 7.1 sound comes straight from the sound engine. It connects to
 the internet only to look for updates on GitHub and to download VB-CABLE when you turn on 7.1 surround. Setup also downloads Microsoft Edge WebView2 if
 Windows does not have it.
 

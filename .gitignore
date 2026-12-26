@@ -1,6 +1,7 @@
 # built / downloaded
 /app/target/
 /app/sound/EqualizerAPO-x64-1.4.2.exe
+/app/sound/VellotoneLink.dll
 /app/src-tauri/gen/
 /app/tests/shots/
 /dist/

@@ -99,7 +99,8 @@ async function arrives(dev, channel, hz, db = -30) {
         await page.click("#apps .chip:has-text('pwsh')"); check("and back", await until(async () => !(await state()).surround.apps.some(a => a.surround), 8000));
       }
       pw.kill();
-      await page.click("#sur"); check("7.1 off", await until(async () => !(await state()).surround.on, 4000));
+      await page.click("#sur"); check("7.1 off", await until(async () => !(await state()).surround.on, 4000)); await sleep(1500);
+      const plain = await arrives(cable, 1, 1000, -20); check("the cable still plays, in plain stereo", plain[1] > -60 && plain[0] < plain[1] - 20, JSON.stringify(plain));
     }
   });
 

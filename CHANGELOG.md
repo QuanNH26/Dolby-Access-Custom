@@ -22,7 +22,8 @@ Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Taur
 - The measuring tools moved to `lab/` and are not part of the app.
 
 ### Fixed
-- 7.1 playback no longer opens a recording device, which security tools reported as microphone use. It reads the playback side of the virtual cable.
+- Nothing is recorded any more, which security tools such as Kaspersky reported as microphone use. 7.1 sound now comes straight from the sound engine, and
+  setup checks a device by its level meter.
 - An update no longer fails because a helper is still running.
 
 ## [1.1.0] - 2026-11-07

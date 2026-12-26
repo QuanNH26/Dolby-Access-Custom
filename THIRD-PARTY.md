@@ -9,6 +9,6 @@
 | [Be Vietnam Pro](https://github.com/bettergui/BeVietnamPro) | Headings | SIL Open Font License 1.1 (`app/ui/fonts/OFL.txt`) |
 | [Tauri](https://tauri.app), windows-rs and other Rust crates | App shell | MIT or Apache-2.0 |
 
-`MemLeveler.dll` is part of this project (source: `lab/soundmode/native/leveler.c`).
+`MemLeveler.dll` and `VellotoneLink.dll` are part of this project (source: `lab/soundmode/native/leveler.c` and `app/link`).
 
 Vellotone is not made by, connected to or endorsed by Dolby Laboratories. It contains no Dolby code.

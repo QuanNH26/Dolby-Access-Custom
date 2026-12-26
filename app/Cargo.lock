@@ -4128,9 +4128,19 @@ dependencies = [
  "embed-resource",
  "serde_json",
  "sha2 0.10.9",
+ "static_vcruntime",
  "vellotone-core",
  "windows",
  "winreg",
+]
+
+[[package]]
+name = "vellotone-link"
+version = "2.0.0"
+dependencies = [
+ "static_vcruntime",
+ "vellotone-core",
+ "windows",
 ]
 
 [[package]]

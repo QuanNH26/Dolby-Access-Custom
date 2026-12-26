@@ -20,6 +20,7 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 | `app/src-tauri/` | the app: `engine.rs` (what happens when), `shell.rs` (windows, tray, commands), `update.rs`, `settings.rs`, `installer/` |
 | `app/core/` | sound: mode library, Equalizer APO configuration, devices, 7.1 playback, per-app output. No UI |
 | `app/helper/` | `vellotone-helper.exe`, the only part that runs as administrator |
+| `app/link/` | `VellotoneLink.dll`, a plug-in that hands the virtual cable's sound from Equalizer APO to the app |
 | `app/sound/` | plug-ins and impulse responses that ship with the app |
 | `app/tests/` | `ui.cjs` (pictures of the pages), `windows.ps1` (installs and uses the app on a clean Windows machine) |
 | `modes/` | one folder per sound mode: `mode.json` + `mode.txt` (Equalizer APO filters). `app/core/src/modes.rs` lists the ones the app offers |
@@ -30,7 +31,8 @@ The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them w
 
 - **Never open a Bluetooth Hands-Free endpoint**: that switches the headset to call quality and silences music. `devices.rs` leaves them out by name,
   from the registry, without opening anything.
-- **Never open a recording device.** Security tools report it as microphone use.
+- **Never record, not even a playback device (WASAPI loopback).** Security tools such as Kaspersky report both as microphone use. `app/tests/windows.ps1`
+  looks for the recording interface in everything that ships.
 - Everything that needs administrator rights goes through `vellotone-helper.exe`, checks its input, and is undone by its `cleanup`.
 - One sound effect per device. Vellotone replaces the maker's effect while it is on and pauses itself for Windows Spatial sound.
 - The app's text is in English, short and about what people hear, not about how it works inside.

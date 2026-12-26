@@ -90,6 +90,15 @@ Start-Sleep 1; Shot '04-first-open'
 Check 'program is in the user folder' (Test-Path $exe)
 "installed size: {0:N1} MB" -f ((Get-ChildItem "$env:LOCALAPPDATA\Vellotone" -Recurse | Measure-Object Length -Sum).Sum / 1MB)
 
+Say 'No way to listen'
+# Security tools count every WASAPI recording as microphone use, also when it only reads a playback device back. All of them need
+# IAudioCaptureClient, so its id must not be in any program that ships. (The test's own listener has it: that shows the search works.)
+$iid = -join ([byte[]](0x64,0xBD,0xAD,0xC8,0x1E,0xE7,0xA0,0x48,0xA4,0xDE,0x18,0x5C,0x39,0x5C,0xD3,0x17) | ForEach-Object { [char]$_ })
+function Has($file, $text) { [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes($file)).IndexOf($text, [StringComparison]::OrdinalIgnoreCase) -ge 0 }
+$ours = @($exe, "$env:LOCALAPPDATA\Vellotone\vellotone-helper.exe", "$env:LOCALAPPDATA\Vellotone\sound\VellotoneLink.dll")
+Check 'the search finds the test''s listener' (Has $listen $iid)
+foreach ($f in $ours) { Check "$(Split-Path $f -Leaf) cannot record" (-not (Has $f $iid)); Check "$(Split-Path $f -Leaf) needs no Visual C++ runtime" (-not (Has $f 'vcruntime140')) }
+
 Say 'Using it'
 New-Item HKLM:\SOFTWARE\EqualizerAPO -Force | Out-Null; Set-ItemProperty HKLM:\SOFTWARE\EqualizerAPO EnableTrace 'true'      # the sound engine writes down what it does
 # started again by the test, so that the test can look into its window
@@ -113,6 +122,7 @@ Copy-Item "$env:APPDATA\Vellotone\activity.log", 'C:\Program Files\Vellotone\hel
 Say 'Uninstall'
 $p = Start-Process "$env:LOCALAPPDATA\Vellotone\uninstall.exe" -ArgumentList '/S' -PassThru; [void]$p.WaitForExit(90000)
 Check 'program is gone' (WaitFor { -not (Test-Path $exe) } 90)
+Check 'the plug-in is gone' (-not (Test-Path 'C:\Program Files\EqualizerAPO\config\VST\VellotoneLink.dll'))
 Check 'helper folder is gone' (WaitFor { -not (Test-Path 'C:\Program Files\Vellotone') } 30)
 Check 'the device has its own effects back' ((Fx $hp) -eq $fxBefore) "[$(Fx $hp)] before [$fxBefore]"
 Check 'the sound engine is gone' (-not (Test-Path 'C:\Program Files\EqualizerAPO\EqualizerAPO.dll'))

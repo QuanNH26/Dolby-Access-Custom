@@ -20,6 +20,9 @@ else {
   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content $tmp -Raw
 }
 $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ''
+# the plug-in is one of the parts the helper installs and checks, so it comes first
+Run { cargo build --release -p vellotone-link }
+Copy-Item "$app\target\release\vellotone_link.dll" "$app\sound\VellotoneLink.dll" -Force
 Run { cargo build --release -p vellotone-helper }
 Set-Location "$app\src-tauri"
 Run { tauri build --bundles nsis }

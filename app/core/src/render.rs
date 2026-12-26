@@ -17,6 +17,8 @@ pub struct Surround<'a> {
     pub gain_db: f32,
 }
 
+/// The plug-in made by `app/link`.
+pub const LINK: &str = "VellotoneLink.dll";
 const SURROUND: &str = include_str!("surround71.txt");
 
 fn block(out: &mut String, guid: &str, lines: impl IntoIterator<Item = String>) {
@@ -30,7 +32,8 @@ fn block(out: &mut String, guid: &str, lines: impl IntoIterator<Item = String>) 
 }
 
 /// `targets` is empty while sound modes are off or the original sound is being compared.
-pub fn config(targets: &[Target], surround: Option<&Surround>, vst_dir: &str) -> String {
+/// `link`: the virtual cable, whenever it is ready. What it plays is handed to the app there, with or without 7.1.
+pub fn config(targets: &[Target], surround: Option<&Surround>, link: Option<&str>, vst_dir: &str) -> String {
     let mut out = String::from("# Written by Vellotone. Changes made here are lost; use the app.\n");
     for t in targets {
         let guid = t.guid.to_lowercase();
@@ -47,6 +50,10 @@ pub fn config(targets: &[Target], surround: Option<&Surround>, vst_dir: &str) ->
                 .replace("C:\\Program Files\\EqualizerAPO\\config\\VST", vst_dir)
         }));
     }
+    if let Some(g) = link.map(str::to_lowercase).filter(|g| is_guid(g)) {
+        out.push_str("# to the app, which plays it on the headphones\n");
+        block(&mut out, &g, ["Channel: all".to_string(), format!("VSTPlugin: Library \"{vst_dir}\\{LINK}\"")]);
+    }
     out
 }
 
@@ -62,24 +69,31 @@ mod tests {
     #[test]
     fn one_block_per_device() {
         let t = |tone| Target { guid: G, profile: "music", tone };
-        let s = config(&[t("Warm"), t("Balanced")], None, "V:");
+        let s = config(&[t("Warm"), t("Balanced")], None, None, "V:");
         assert_eq!(s.matches("If: sizeof").count(), 2);
         assert_eq!(s.matches("EndIf:").count(), 2);
         assert!(s.contains("Library \"V:\\TDR Nova.dll\""));
-        assert!(!config(&[], None, "V:").contains("If:"));
+        assert!(!config(&[], None, None, "V:").contains("If:"));
     }
 
     #[test]
     fn surround_uses_the_given_files() {
-        let s = config(&[], Some(&Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 }), "V:");
+        let s = config(&[], Some(&Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 }), None, "V:");
         assert!(s.contains("Convolution: a48.wav") && s.contains("Convolution: a44.wav") && s.contains("Preamp: 0 dB"));
         assert!(!s.contains("sur_dolby") && !s.contains("Program Files"));
         assert_eq!(s.matches("If:").count() - s.matches("EndIf:").count(), 3);
     }
 
     #[test]
+    fn the_cable_always_ends_in_the_link() {
+        let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };
+        for s in [config(&[], None, Some(G), "V:"), config(&[], Some(&sur), Some(G), "V:")] { assert!(s.trim_end().ends_with("Channel: all\n  VSTPlugin: Library \"V:\\VellotoneLink.dll\"\nEndIf:")) }
+        assert!(!config(&[], None, Some("no guid"), "V:").contains("If:"));
+    }
+
+    #[test]
     fn text_that_is_not_a_guid_never_reaches_the_config() {
         assert!(!is_guid("15bf11d1-a811-48d1-af75-65c106b07f8\""));
-        assert!(!config(&[Target { guid: "x\") > 0", profile: "music", tone: "Warm" }], None, "V:").contains("If:"));
+        assert!(!config(&[Target { guid: "x\") > 0", profile: "music", tone: "Warm" }], None, None, "V:").contains("If:"));
     }
 }

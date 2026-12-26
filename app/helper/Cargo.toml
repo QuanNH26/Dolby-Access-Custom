@@ -17,3 +17,4 @@ sha2 = "0.10"
 [build-dependencies]
 sha2 = "0.10"
 embed-resource = "3"
+static_vcruntime = "3"

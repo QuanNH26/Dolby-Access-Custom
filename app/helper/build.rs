@@ -5,6 +5,7 @@ use sha2::{Digest, Sha256};
 use std::{env, fs, path::Path};
 
 fn main() {
+    static_vcruntime::metabuild();      // a clean PC may not have the Visual C++ runtime
     let dir = Path::new(&env::var("CARGO_MANIFEST_DIR").unwrap()).join("../sound");
     println!("cargo:rerun-if-changed={}", dir.display());
     let mut names: Vec<_> = fs::read_dir(&dir).unwrap().flatten().map(|e| e.path()).filter(|p| p.is_file()).collect();
