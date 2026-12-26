@@ -70,7 +70,7 @@ Check 'virtual cable is there' (WaitFor { Get-ChildItem $R -ErrorAction Silently
 $hp = (Get-ChildItem $R | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } | Select-Object -First 1).PSChildName
 $id = $hp; $hp = $id.Trim('{}').ToLower()
 # the driver's installer can still be writing its own names, so look whether ours stay
-$named = $false; foreach ($i in 1..5) {
+$named = $false; foreach ($try in 1..5) {
   SetProp $id $N 'Headphones'; SetProp $id $I 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 3
   $named = "$(Listen devices)" -like '*"name":"Test Headphones","kind":"headphones"*'; if ($named) { break }
 }
