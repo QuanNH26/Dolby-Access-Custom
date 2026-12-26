@@ -50,9 +50,10 @@ pub fn config(targets: &[Target], surround: Option<&Surround>, link: Option<&str
                 .replace("C:\\Program Files\\EqualizerAPO\\config\\VST", vst_dir)
         }));
     }
+    // by name: "all" would include the channels the surround part adds for itself
     if let Some(g) = link.map(str::to_lowercase).filter(|g| is_guid(g)) {
         out.push_str("# to the app, which plays it on the headphones\n");
-        block(&mut out, &g, ["Channel: all".to_string(), format!("VSTPlugin: Library \"{vst_dir}\\{LINK}\"")]);
+        block(&mut out, &g, ["Channel: L R C SUB RL RR SL SR".to_string(), format!("VSTPlugin: Library \"{vst_dir}\\{LINK}\"")]);
     }
     out
 }
@@ -87,7 +88,7 @@ mod tests {
     #[test]
     fn the_cable_always_ends_in_the_link() {
         let sur = Surround { cable: G, hrir44: "a44.wav", hrir48: "a48.wav", gain_db: 0.0 };
-        for s in [config(&[], None, Some(G), "V:"), config(&[], Some(&sur), Some(G), "V:")] { assert!(s.trim_end().ends_with("Channel: all\n  VSTPlugin: Library \"V:\\VellotoneLink.dll\"\nEndIf:")) }
+        for s in [config(&[], None, Some(G), "V:"), config(&[], Some(&sur), Some(G), "V:")] { assert!(s.trim_end().ends_with("Channel: L R C SUB RL RR SL SR\n  VSTPlugin: Library \"V:\\VellotoneLink.dll\"\nEndIf:")) }
         assert!(!config(&[], None, Some("no guid"), "V:").contains("If:"));
     }
 

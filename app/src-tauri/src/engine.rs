@@ -292,7 +292,6 @@ impl Worker {
                 devices.push(DeviceView { guid: g.clone(), name: c.name.clone(), kind: "headphones".into(), on: true, profile: c.profile.clone(), tone: c.tone.clone(), ..Default::default() });
             }
         }
-        let cable = devices::cable(&self.devices);
         let st = State {
             version: env!("CARGO_PKG_VERSION").into(),
             onboarded: self.set.onboarded,

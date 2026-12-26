@@ -80,7 +80,7 @@ async function arrives(dev, channel, hz, db = -30) {
       const l = levels(listen("loop", cable, 2)); p.kill(); console.log("  at the cable:", JSON.stringify(l));
       check("7.1 becomes headphone sound", l[0] > -60 && l[1] > -80 && l.slice(2).every(v => v < -90));
       check("the left ear hears rear left louder", l[0] > l[1] + 3);
-      const got = await arrives(cable, 4, 1000, -20); check("it is played on the headphones", got[0] > -60, JSON.stringify(got));
+      const got = await arrives(cable, 4, 1000, -20); check("it is played on the headphones", got[0] > -60 && got[0] > got[1] + 3, JSON.stringify(got));
       console.log("\n== Apps in 7.1");
       const wav = path.join(T, "long.wav"), n = 48000 * 60, b = Buffer.alloc(44 + n * 4);
       b.write("RIFF"); b.writeUInt32LE(36 + n * 4, 4); b.write("WAVEfmt ", 8); b.writeUInt32LE(16, 16); b.writeUInt16LE(1, 20); b.writeUInt16LE(2, 22); b.writeUInt32LE(48000, 24); b.writeUInt32LE(192000, 28); b.writeUInt16LE(4, 32); b.writeUInt16LE(16, 34); b.write("data", 36); b.writeUInt32LE(n * 4, 40);
