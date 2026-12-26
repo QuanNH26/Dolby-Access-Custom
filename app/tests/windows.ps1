@@ -68,8 +68,13 @@ $h = Get-ChildItem $t\hifi -Recurse -Filter '*Setup*.exe' | Select-Object -First
 $p = Start-Process $h.FullName -ArgumentList '-i', '-h' -PassThru -WorkingDirectory $h.DirectoryName; if (-not $p.WaitForExit(90000)) { $p.Kill() }
 Check 'virtual cable is there' (WaitFor { Get-ChildItem $R -ErrorAction SilentlyContinue | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } } 30)
 $hp = (Get-ChildItem $R | Where-Object { (Get-ItemProperty "$($_.PSPath)\Properties").$I -like '*Hi-Fi*' } | Select-Object -First 1).PSChildName
-SetProp $hp $N 'Headphones'; SetProp $hp $I 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 2
-$hp = $hp.Trim('{}').ToLower(); "headphones: $hp"; Listen devices
+$id = $hp; $hp = $id.Trim('{}').ToLower()
+# the driver's installer can still be writing its own names, so look whether ours stay
+$named = $false; foreach ($i in 1..5) {
+  SetProp $id $N 'Headphones'; SetProp $id $I 'Test Headphones'; Restart-Service Audiosrv -Force; Start-Sleep 3
+  $named = "$(Listen devices)" -like '*"name":"Test Headphones","kind":"headphones"*'; if ($named) { break }
+}
+"headphones: $hp"; Listen devices; Check 'it counts as headphones' $named
 # this test (not the app) listens at the far end of the cable, which Windows counts as a microphone
 foreach ($k in 'HKLM', 'HKCU') { foreach ($s in '', '\NonPackaged') { $c = "${k}:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone$s"; New-Item $c -Force -ErrorAction SilentlyContinue | Out-Null; Set-ItemProperty $c Value Allow } }
 Get-ChildItem ($R -replace 'Render', 'Capture') | ForEach-Object { $q = Get-ItemProperty "$($_.PSPath)\Properties"; "recording device: $($q.$I) state $((Get-ItemProperty $_.PSPath).DeviceState)" }
