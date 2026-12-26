@@ -101,7 +101,10 @@ Start-Process $exe
 $env:NODE_PATH = "$t\node_modules"; $env:HP = $hp; $env:LISTEN = $listen; $env:OUT = $out; $env:NEXT_SETUP = "$t\setup.exe"; $env:TEST_KEY = "$t\test.key"; $env:T = $t
 node "$PSScriptRoot\windows.cjs"; $script:bad += $LASTEXITCODE
 Shot '20-end'
-Check 'nothing recorded as microphone use' (-not (Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | Where-Object { $_.PSChildName -like '*vellotone*' }))
+# by file name: this test's own listener is recorded too, and its folder can carry the app's name
+$mic = @(Get-ChildItem 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone' -Recurse -ErrorAction SilentlyContinue | ForEach-Object PSChildName)
+"microphone use on this PC: $($mic -join ', ')"
+Check 'nothing recorded as microphone use' (-not ($mic -match '(^|#)vellotone[^#]*$'))
 Check 'the older app''s task is off' ((Get-ScheduledTask 'Dolby Access Custom Guard').State -eq 'Disabled')
 "effects while on: $(Fx $hp)"
 $run = Get-Process vellotone -ErrorAction SilentlyContinue; if ($run) { "memory in the tray: {0:N0} MB" -f ($run[0].PrivateMemorySize64 / 1MB) }
