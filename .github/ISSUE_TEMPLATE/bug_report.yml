@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: Thanks for reporting. A screenshot of the **Devices & overlap guard** page helps a lot.
+      value: Thanks for reporting. The text from **Settings › Advanced › Copy technical details** helps a lot.
   - type: textarea
     id: what
     attributes:
@@ -16,7 +16,7 @@ body:
     id: version
     attributes:
       label: App version
-      description: The number in the VERSION file or the Setup file name, e.g. 1.0.0
+      description: Shown on the Settings page, e.g. 2.0.0
     validations:
       required: true
   - type: input
@@ -32,6 +32,6 @@ body:
   - type: textarea
     id: log
     attributes:
-      label: Activity log or error text
-      description: Copy from the Activity page, or %LOCALAPPDATA%\DolbyAccessCustom\gui.log if the app does not start.
+      label: Technical details or error text
+      description: Settings › Advanced › Copy technical details, or %APPDATA%\Vellotone\activity.log if the app does not start.
       render: text

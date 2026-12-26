@@ -2,7 +2,30 @@
 
 All notable changes to this project are listed here. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.0.0] - 2026-12-26
+
+Dolby Access Custom is now **Vellotone**, rewritten from Python to Rust and Tauri.
+
+### Added
+- New name, logo and design, dark and light. Three pages: Sound, Devices, Settings, and a small panel at the tray icon.
+- Updates inside the app: downloaded in the background, checked against the project's signature, installed with one button.
+- One-screen Setup. The app opens by itself and finds your headphones; one permission prompt sets everything up.
+- New headphones: a small question when they connect, one click and no permission prompt. Headphones that were paired again keep their settings, and a
+  connection that a driver or Windows update removed is put back.
+- *Hear original* compares with one click.
+- Game has a new tone, *Footsteps*, and Voice has *Clear*. Both are Vellotone's own tuning; *Original* keeps the sound as it was.
+- 7.1 surround works on every PC (it needed files that were not in the download) and apps for it are picked inside the app.
+- Uninstalling undoes everything: device effects, Equalizer APO settings, tasks, and the parts Vellotone installed.
+
+### Changed
+- The Setup is about a quarter of its earlier size, because Python and HeSuVi are no longer needed.
+- Earlier Equalizer APO settings are set aside while Vellotone is installed and come back afterwards.
+- The measuring tools moved to `lab/` and are not part of the app.
+
+### Fixed
+- Nothing is recorded any more, which security tools such as Kaspersky reported as microphone use. 7.1 sound now comes straight from the sound engine, and
+  setup checks a device by its level meter.
+- An update no longer fails because a helper is still running.
 
 ## [1.1.0] - 2026-11-07
 
@@ -38,6 +61,7 @@ All notable changes to this project are listed here. Versions follow [Semantic V
 - Realtek processing-mode IDs and idle Windows WM LFX/GFX were reported as vendor layers.
 - The pinned taskbar icon showed the Python logo.
 
-[Unreleased]: https://github.com/QuanNH26/Dolby-Access-Custom/compare/v1.1.0...HEAD
-[1.1.0]: https://github.com/QuanNH26/Dolby-Access-Custom/compare/v1.0.0...v1.1.0
-[1.0.0]: https://github.com/QuanNH26/Dolby-Access-Custom/releases/tag/v1.0.0
+[Unreleased]: https://github.com/QuanNH26/Vellotone/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/QuanNH26/Vellotone/compare/v1.1.0...v2.0.0
+[1.1.0]: https://github.com/QuanNH26/Vellotone/compare/v1.0.0...v1.1.0
+[1.0.0]: https://github.com/QuanNH26/Vellotone/releases/tag/v1.0.0

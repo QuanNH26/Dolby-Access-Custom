@@ -1,15 +1,21 @@
-# built / downloaded by build.ps1
-/runtime/
+# built / downloaded
+/app/target/
+/app/sound/EqualizerAPO-x64-1.4.2.exe
+/app/sound/VellotoneLink.dll
+/app/src-tauri/gen/
+/app/tests/shots/
 /dist/
-/vendor/installers/
-/vendor/VBCABLE/
-/Dolby Access Custom.exe
-soundmode/native/*.exe
+lab/soundmode/native/*.exe
 
-# per-PC data and logs
-/state.json
-/backups/
-/dolby-probe/runs/
+# the private key that signs updates never goes into git
+/signing/
+*.key
+/tools/updater.key.pub
+
+# per-PC data and logs of the measuring tools
+/lab/state.json
+/lab/backups/
+/lab/dolby-probe/runs/
 *.log
 __pycache__/
 *.pyc

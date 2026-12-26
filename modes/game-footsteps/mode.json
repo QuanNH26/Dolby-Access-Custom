@@ -1,0 +1,22 @@
+{
+ "name": "Game, Footsteps",
+ "notes": "Vellotone's own tuning, not a Dolby measurement. The 2-5 kHz range, where steps, reloads and direction cues sit, comes forward; explosions and engine rumble step back.",
+ "anchors_dB": {
+  "25": -4,
+  "40": -4,
+  "63": -3.8,
+  "100": -3,
+  "160": -1.8,
+  "250": -0.6,
+  "400": 0,
+  "630": 0,
+  "1000": 0,
+  "1600": 1.4,
+  "2500": 3.2,
+  "4000": 3.5,
+  "6300": 2.0,
+  "10000": 0.6,
+  "16000": 0
+ },
+ "peaks": "TDR Nova wideband at -1 dBFS, as in movie-dolby2"
+}

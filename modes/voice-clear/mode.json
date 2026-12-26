@@ -1,0 +1,22 @@
+{
+ "name": "Voice, Clear",
+ "notes": "Vellotone's own tuning, not a Dolby measurement. Consonants (1.5-5 kHz) come forward; rumble, boom and hiss step back.",
+ "anchors_dB": {
+  "25": -12,
+  "40": -9.5,
+  "63": -6.5,
+  "100": -3.8,
+  "160": -2.4,
+  "250": -2.2,
+  "400": -1.2,
+  "630": 0,
+  "1000": 0,
+  "1600": 1.6,
+  "2500": 3.2,
+  "4000": 3.0,
+  "6300": 0.8,
+  "10000": -1.2,
+  "16000": -3
+ },
+ "peaks": "TDR Nova wideband at -1 dBFS, as in movie-dolby2"
+}

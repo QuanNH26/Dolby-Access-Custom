@@ -1,0 +1,23 @@
+[package]
+name = "vellotone"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Sound modes for headphones"
+
+[build-dependencies]
+tauri-build = "2.8"
+
+[dependencies]
+vellotone-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+tauri = { version = "2.13", features = ["tray-icon", "image-png"] }
+tauri-plugin-updater = "2.14"
+tauri-plugin-single-instance = "2.5"
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+winreg.workspace = true
+reqwest = { version = "0.13", default-features = false }
+rustls = { version = "0.23", default-features = false, features = ["ring"] }

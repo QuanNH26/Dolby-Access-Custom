@@ -1,52 +1,51 @@
 # Contributing
 
-Thanks for helping. Bug reports with a screenshot of the **Devices & overlap guard** page are the most useful.
+Thanks for helping. For a bug report, *Settings › Advanced › Copy technical details* is the most useful thing to include.
 
-## Run from source
+## Build
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File build.ps1 -SkipSetup   # once: launcher, C# helpers, portable Python in runtime\
-& ".\Dolby Access Custom.exe"
+# once: Rust (https://rustup.rs), Node.js and the Tauri command line
+npm install -g @tauri-apps/cli@2.13.1
+powershell -ExecutionPolicy Bypass -File app\build.ps1      # -> dist\Vellotone-Setup-<version>.exe
 ```
 
-Python edits take effect the next time you start the app (close it first: only one window runs at a time).
-Page edits (`gui/web`) take effect too, because the app clears its web cache on start.
+The pages can be worked on without Windows: `node app/tests/ui.cjs` opens them with a stand-in for the app and saves pictures of every state.
 
 ## Project layout
 
 | Path | What |
 |---|---|
-| `gui/main.py` | the window (pywebview / WebView2), single instance, taskbar identity |
-| `gui/api.py` | everything the page can call: state, modes, guard actions, setup, devices |
-| `gui/web/` | the page (`index.html`, `app.js`, `app.css`) |
-| `soundmode/engine.py` | mode library, writes `HeSuVi\soundmode.txt`, on/off, follow headphones |
-| `soundmode/detect.py` | read-only scan of the processing layers on every playback device |
-| `soundmode/guard.py` | overlap guard policy (auto pause & resume / warn only) |
-| `soundmode/measure.py`, `*probe.py`, `*model.py` | Dolby Access measurement and mode fitting |
-| `soundmode/native/` | C# helpers (`audiohelper`, `bridge`, `play71`) and the elevated scripts: `install.ps1`, `attach.ps1`, `nahimic.ps1` |
-| `modes/` | one folder per sound mode: `mode.json` (name, Dolby profile / IEQ) + `mode.txt` (Equalizer APO filters) |
-| `hesuvi-control/` | HeSuVi config templates (`golden/`) and the live check |
-| `dolby-probe/` | measurement tool used by *Measure Dolby* |
-| `launcher/` | launcher exe source and the portable Python builder |
-| `installer/setup.cs` | the one-file Setup / uninstaller |
-| `tools/` | optional logon tasks (background guard, 7.1 bridge) |
-| `docs/` | design notes and screenshots |
+| `app/ui/` | the window (`index.html`, `main.js`) and the tray panel (`panel.html`, `panel.js`); plain HTML, CSS and JavaScript |
+| `app/src-tauri/` | the app: `engine.rs` (what happens when), `shell.rs` (windows, tray, commands), `update.rs`, `settings.rs`, `installer/` |
+| `app/core/` | sound: mode library, Equalizer APO configuration, devices, 7.1 playback, per-app output. No UI |
+| `app/helper/` | `vellotone-helper.exe`, the only part that runs as administrator |
+| `app/link/` | `VellotoneLink.dll`, a plug-in that hands the virtual cable's sound from Equalizer APO to the app |
+| `app/sound/` | plug-ins and impulse responses that ship with the app |
+| `app/tests/` | `ui.cjs` (pictures of the pages), `windows.ps1` (installs and uses the app on a clean Windows machine) |
+| `modes/` | one folder per sound mode: `mode.json` + `mode.txt` (Equalizer APO filters). `app/core/src/modes.rs` lists the ones the app offers |
+| `lab/` | the Python tools that measured and fitted the modes, with their notes. Not part of the app |
+| `tools/` | makes the icons and the 7.1 impulse responses |
 
 ## Ground rules
 
-- **Never activate a Bluetooth Hands-Free endpoint** (no audio client on it): doing so switches the headset to call
-  quality. Detection only opens property stores; the device picker hides Hands-Free endpoints.
-- Anything that changes the system (registry outside the app, services, Equalizer APO) must be reversible, ask in the
-  UI first, and run through one elevated script with a backup.
-- The UI is in English. Keep everything portable inside the project folder; per-PC data goes in `state.json` (not in git).
-
-## Pull requests
-
-Keep them focused, describe how you tested, and add a line under *Unreleased* in `CHANGELOG.md`.
+- **Never open a Bluetooth Hands-Free endpoint**: that switches the headset to call quality and silences music. `devices.rs` leaves them out by name,
+  from the registry, without opening anything.
+- **Never record, not even a playback device (WASAPI loopback).** Security tools such as Kaspersky report both as microphone use. `app/tests/windows.ps1`
+  looks for the recording interface in everything that ships.
+- Everything that needs administrator rights goes through `vellotone-helper.exe`, checks its input, and is undone by its `cleanup`.
+- One sound effect per device. Vellotone replaces the maker's effect while it is on and pauses itself for Windows Spatial sound.
+- The app's text is in English, short and about what people hear, not about how it works inside.
 
 ## Releasing
 
-1. Bump `VERSION` and move the *Unreleased* notes to a new version section in `CHANGELOG.md`.
+1. Set the version in `app/Cargo.toml` and move the *Unreleased* notes in `CHANGELOG.md` to a section with that version.
 2. Commit, then `git tag v<version>` and `git push --tags`.
-3. GitHub Actions (`.github/workflows/release.yml`) builds the Setup and publishes the release, using that CHANGELOG
-   section as the release notes.
+3. GitHub Actions builds and signs the Setup and publishes it with `latest.json`. Installed copies find it within a few hours.
+
+Updates are signed with a key that only the maintainer has. To make it, once, double-click `tools/make-update-key.cmd` on your own PC (needs Node.js and
+the GitHub command line). It keeps the private half in `%USERPROFILE%\.vellotone`, stores it as the repository secret `TAURI_SIGNING_PRIVATE_KEY`, and
+writes the public half to `updater.key.pub` next to the script; put that text into `app/src-tauri/tauri.conf.json` (`pubkey`).
+
+Never commit or send the private half, and **keep a backup of it outside GitHub**: without it, installed copies cannot be updated any more. Copies built
+with another `pubkey` do not accept the update and need the new Setup once. The release build stops when the secret and `pubkey` do not belong together.
