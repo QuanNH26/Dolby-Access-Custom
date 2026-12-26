@@ -1,61 +1,123 @@
 <div align="center">
 
-<img src="app/src-tauri/icons/icon.png" width="96" alt="">
+<img src="app/src-tauri/icons/icon.png" width="96" alt="Vellotone logo">
 
 # Vellotone
 
 **Sound modes for any headphones on Windows.**
 
-[![Release](https://img.shields.io/github/v/release/QuanNH26/Vellotone?label=download&color=E58BC2)](https://github.com/QuanNH26/Vellotone/releases/latest)
-![Windows 10/11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078d4)
+[![Release](https://img.shields.io/github/v/release/QuanNH26/Vellotone?color=E58BC2)](https://github.com/QuanNH26/Vellotone/releases/latest)
+[![Build](https://img.shields.io/github/actions/workflow/status/QuanNH26/Vellotone/check.yml?label=build)](https://github.com/QuanNH26/Vellotone/actions/workflows/check.yml)
+[![Platform](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4)](#requirements)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-<img src="docs/images/sound.png" width="860" alt="The Sound page: Music, Warm, with its tone curve">
+[Download](https://github.com/QuanNH26/Vellotone/releases/latest) ·
+[Features](#features) ·
+[Installation](#installation) ·
+[How it works](#how-it-works) ·
+[FAQ](#faq) ·
+[Contributing](CONTRIBUTING.md)
+
+<img src="docs/images/sound.png" width="860" alt="The Sound page with the Music mode, its Warm tone and the tone curve">
 
 </div>
 
-Vellotone was called *Dolby Access Custom* up to version 1.1.
+Vellotone gives your headphones a sound mode for music, films, games and voice. It works with wired and Bluetooth headphones of any brand, remembers a mode
+for each pair and keeps working from the system tray. Up to version 1.1 it was called *Dolby Access Custom*.
 
-## What it does
+## Features
 
-- **Music, Movie, Game and Voice.** Music comes in four tones: Detailed, Balanced, Warm and Off. The modes are fitted to real measurements and also keep
-  loudness steady.
-- **Follows your headphones.** Connect other headphones and Vellotone asks once whether to use sound modes there. Each pair remembers its own mode.
-- **One effect at a time.** Vellotone replaces the maker's own effect while it is on, and pauses itself when Windows Spatial sound is on.
-- **7.1 surround** for films and games, for the apps you pick.
-- **Updates itself** with one button. Every update is checked against the project's signature.
+- **Sound modes based on measurements.** Tone curves and loudness control were fitted to measured data, not set by ear.
+- **A mode for each pair of headphones.** When you connect new headphones, Vellotone asks once and remembers your choice.
+- **No stacked effects.** Vellotone takes the place of the manufacturer's effect while it is on, and pauses itself while Windows Spatial sound is on.
+- **7.1 surround on headphones** for the films and games you choose.
+- **Instant comparison.** *Hear original* switches between the mode and the untouched sound.
+- **Signed updates.** New versions download in the background and install with one button.
+
+### Sound modes
+
+| Mode | What you hear |
+|---|---|
+| **Music** · Warm | Fuller bass and softer treble |
+| **Music** · Balanced | A gentle bass lift and relaxed treble |
+| **Music** · Detailed | Close to the original, a little softer on top |
+| **Music** · Off | Original tone with steadier loudness |
+| **Movie** | Steadier loudness between quiet and loud scenes |
+| **Game** | Stereo stays as it is; made for use with 7.1 surround |
+| **Voice** | Voices stay as they are; only loud peaks are caught |
 
 <p align="center">
-  <img src="docs/images/devices.png" width="49%" alt="Devices page">
-  <img src="docs/images/light.png" width="49%" alt="Light appearance">
+  <img src="docs/images/devices.png" width="49%" alt="The Devices page">
+  <img src="docs/images/light.png" width="49%" alt="The Sound page in the light theme">
 </p>
 
-## Install
+## Installation
 
-1. Download **`Vellotone-Setup-<version>.exe`** from the [latest release](https://github.com/QuanNH26/Vellotone/releases/latest) and run it.
-2. Press **Install**. Vellotone opens and finds your headphones.
-3. Press **Use these headphones** and allow the change when Windows asks. That is all.
+1. Download `Vellotone-Setup-<version>.exe` from the [latest release](https://github.com/QuanNH26/Vellotone/releases/latest).
+2. Run it and select **Install**. Vellotone opens and finds your headphones.
+3. Select **Use these headphones** and approve the Windows permission prompt.
 
-Windows 10 (1809 or later) or 11, 64-bit. To remove it, use *Windows Settings › Apps*: your devices get their own sound back.
+> [!NOTE]
+> Setup is not code-signed yet, so Windows SmartScreen may show a warning. Download it only from this repository's Releases page.
+
+To remove Vellotone, use **Windows Settings › Apps**. Uninstalling restores the audio settings your devices had before.
+
+### Requirements
+
+- Windows 10 version 1809 or later, or Windows 11 (64-bit)
+- Administrator approval when you set up the first headphones
+- An internet connection for updates, and once if you turn on 7.1 surround
 
 ## How it works
 
+```mermaid
+flowchart LR
+  A[Apps] --> B[Windows audio] --> C[Equalizer APO<br>with the Vellotone mode] --> H[Headphones]
+  G[Apps chosen for 7.1] --> V[Virtual 7.1 sound card] --> S[Headphone surround] --> H
 ```
- apps ──► Windows audio ──► Equalizer APO on your headphones ◄── config\Vellotone\vellotone.txt, written by Vellotone
- apps you pick for 7.1 ──► virtual 7.1 sound card ──► headphone surround ──► Vellotone plays it on your headphones
-```
 
-- Vellotone writes the mode for each of your devices into one Equalizer APO file, so changing modes takes effect at once and keeps working when Vellotone is closed.
-- Only a small helper runs as administrator, and only while it sets up a device. Everything it does is undone when you uninstall.
-- Vellotone never opens a microphone. 7.1 sound is read from the playback side of the virtual sound card.
+- **Sound engine.** [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) processes the sound inside Windows. Vellotone writes its configuration,
+  so your mode keeps working while the app is closed.
+- **7.1 surround.** Vellotone plays the output of a virtual sound card ([VB-CABLE](https://vb-audio.com/Cable/)) on your headphones. This part needs the app
+  to be running.
+- **Administrator rights.** Only a small helper uses them, and only while it changes a device.
 
-## Questions
+### Privacy
 
-**Is this Dolby software?** No. It is not made by, connected to or endorsed by Dolby Laboratories and contains no Dolby code. Some modes were fitted to measurements of
-how Dolby Access changes sound.
+Vellotone has no account, telemetry or ads. It never opens a microphone: 7.1 sound is read from the playback side of the virtual sound card. It connects to
+the internet only to look for updates on GitHub and to download VB-CABLE when you turn on 7.1 surround. Setup also downloads Microsoft Edge WebView2 if
+Windows does not have it.
 
-**What does it cost?** Nothing. It is open source under the [MIT license](LICENSE). Its parts have their own licences: see [THIRD-PARTY.md](THIRD-PARTY.md).
+## FAQ
 
-**Something sounds wrong.** *Settings › Check and repair* looks at everything and fixes what is missing.
+<details>
+<summary><b>Is this Dolby software?</b></summary>
 
-To build it or help, see [CONTRIBUTING.md](CONTRIBUTING.md).
+No. Vellotone is an independent project and contains no Dolby code. Some modes were fitted to measurements of how Dolby Access changes sound.
+</details>
+
+<details>
+<summary><b>Can I use it together with Dolby Atmos or Windows Sonic?</b></summary>
+
+Not at the same time on the same headphones, because the sound would be processed twice. Vellotone pauses while Windows Spatial sound is on and continues when
+you turn it off.
+</details>
+
+<details>
+<summary><b>Something sounds wrong. What can I do?</b></summary>
+
+Open **Settings › Check and repair**. If that does not help, [open an issue](https://github.com/QuanNH26/Vellotone/issues/new/choose) and include the text from
+**Settings › Advanced › Copy technical details**.
+</details>
+
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build the app, how the code is organised and how releases are
+made. Changes in each version are listed in the [changelog](CHANGELOG.md).
+
+## License
+
+Vellotone is released under the [MIT License](LICENSE). Equalizer APO, TDR Nova, VB-CABLE and the other components it uses have their own licenses, listed in
+[THIRD-PARTY.md](THIRD-PARTY.md).
+
+Vellotone is not affiliated with or endorsed by Dolby Laboratories. Dolby, Dolby Atmos and Dolby Access are trademarks of Dolby Laboratories.
